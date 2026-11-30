@@ -1,0 +1,43 @@
+//@version=6
+indicator("SLGL Compass - Levels & Signals", overlay=true, max_lines_count=100, max_labels_count=100)
+
+fastLen = input.int(9, "Fast EMA", minval=1)
+slowLen = input.int(21, "Slow EMA", minval=1)
+pivotLen = input.int(5, "Pivot strength", minval=1)
+rsiLen = input.int(14, "RSI length", minval=1)
+volLen = input.int(20, "Volume average", minval=1)
+showLevels = input.bool(true, "Show automatic support / resistance")
+
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsiValue = ta.rsi(close, rsiLen)
+[macdLine, signalLine, _] = ta.macd(close, 12, 26, 9)
+volAvg = ta.sma(volume, volLen)
+trendUp = emaFast > emaSlow
+trendDown = emaFast < emaSlow
+volumeOK = volume > volAvg
+buySignal = ta.crossover(emaFast, emaSlow) and rsiValue > 50 and macdLine > signalLine and volumeOK
+sellSignal = ta.crossunder(emaFast, emaSlow) and rsiValue < 50 and macdLine < signalLine and volumeOK
+
+ph = ta.pivothigh(high, pivotLen, pivotLen)
+pl = ta.pivotlow(low, pivotLen, pivotLen)
+var line resistanceLine = na
+var line supportLine = na
+if showLevels and not na(ph)
+    if not na(resistanceLine)
+        line.delete(resistanceLine)
+    resistanceLine := line.new(bar_index-pivotLen, ph, bar_index, ph, extend=extend.right, color=color.new(color.red, 15), width=2)
+if showLevels and not na(pl)
+    if not na(supportLine)
+        line.delete(supportLine)
+    supportLine := line.new(bar_index-pivotLen, pl, bar_index, pl, extend=extend.right, color=color.new(color.lime, 15), width=2)
+
+plot(emaFast, "EMA 9", color=color.aqua)
+plot(emaSlow, "EMA 21", color=color.orange)
+plotshape(buySignal, title="BUY", text="BUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white)
+plotshape(sellSignal, title="SELL", text="SELL", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white)
+bgcolor(trendUp ? color.new(color.green, 94) : trendDown ? color.new(color.red, 94) : na)
+
+alertcondition(buySignal, title="SLGL Compass BUY", message="SLGL Compass BUY signal on {{ticker}} at {{close}}")
+alertcondition(sellSignal, title="SLGL Compass SELL", message="SLGL Compass SELL signal on {{ticker}} at {{close}}")
+alertcondition(not buySignal and not sellSignal, title="SLGL Compass - No fresh signal", message="No fresh SLGL Compass signal on {{ticker}}. Review before trading.")

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLGL Compass</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8eef8;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px;border-bottom:1px solid #263247;background:#101a2b}h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#9aabc4}
+main{max-width:1100px;margin:auto;padding:18px}.panel{background:#121e30;border:1px solid #26364e;border-radius:14px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{padding:7px 11px;border-radius:999px;background:#20334d;color:#b9d2f5;font-size:13px}
+button{border:1px solid #39516f;background:#1b2c43;color:#fff;padding:9px 14px;border-radius:9px;font-weight:600}button.active{background:#2563eb;border-color:#2563eb}
+.chart{height:520px;width:100%;overflow:hidden;border-radius:10px;background:#0b1220}.muted{color:#9aabc4;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{font-size:22px;font-weight:700;margin-top:8px}.warning{border-left:3px solid #eab308;padding-left:12px;color:#d6deea}
+a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
+</style></head>
+<body>
+<header><h1>SLGL Compass</h1><p>SLGL market dashboard · alerts for manual review</p></header>
+<main>
+<section class="panel">
+<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span></div>
+<h2>Price chart</h2>
+<div class="row" style="margin-bottom:12px"><button id="one" class="active" onclick="setIntervalView('1')">1 minute</button><button id="five" onclick="setIntervalView('5')">5 minutes</button></div>
+<div class="chart" id="tv_chart"></div>
+<p class="muted">Market data availability and delay depend on your TradingView account and exchange entitlements.</p>
+</section>
+<section class="grid">
+<div class="panel"><div class="muted">Trend status</div><div class="metric">Awaiting indicator</div><p class="muted">Add the companion Pine Script in TradingView.</p></div>
+<div class="panel"><div class="muted">Support / resistance</div><div class="metric">Not connected</div><p class="muted">Displayed by the Pine Script after you add it to your chart.</p></div>
+<div class="panel"><div class="muted">Buy / sell alerts</div><div class="metric">Not connected</div><p class="muted">Create alerts in TradingView using the indicator conditions.</p></div>
+</section>
+<section class="panel"><h2>Getting your signals working</h2>
+<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in <code>SLGL_COMPASS.pine</code>.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Create TradingView alerts from the indicator's alert conditions.</li></ol>
+<p class="warning">This website currently displays an embedded chart. It does not receive your private TradingView alerts, send its own push notifications, or connect to Robinhood. Use alerts for research and execute any trades manually in Robinhood. Test signals carefully; they are not financial advice.</p>
+</section>
+</main>
+<script>
+let tvInterval='1';
+function renderChart(){
+ const box=document.getElementById('tv_chart');
+ box.innerHTML='<iframe title="SLGL TradingView chart" width="100%" height="100%" frameborder="0" src="https://www.tradingview.com/widgetembed/?symbol=NASDAQ%3ASLGL&interval='+tvInterval+'&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=%230b1220&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&studies=[]" allowtransparency="true" scrolling="no"></iframe>';
+}
+function setIntervalView(v){tvInterval=v;document.getElementById('one').classList.toggle('active',v==='1');document.getElementById('five').classList.toggle('active',v==='5');renderChart()}
+renderChart();
+</script>
+</body></html>
