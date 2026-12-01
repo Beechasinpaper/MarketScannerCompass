@@ -10,26 +10,34 @@ main{max-width:1100px;margin:auto;padding:18px}.panel{background:#121e30;border:
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{padding:7px 11px;border-radius:999px;background:#20334d;color:#b9d2f5;font-size:13px}
 button{border:1px solid #39516f;background:#1b2c43;color:#fff;padding:9px 14px;border-radius:9px;font-weight:600}button.active{background:#2563eb;border-color:#2563eb}
 .chart{height:520px;width:100%;overflow:hidden;border-radius:10px;background:#0b1220}.muted{color:#9aabc4;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{font-size:22px;font-weight:700;margin-top:8px}.warning{border-left:3px solid #eab308;padding-left:12px;color:#d6deea}
+.signal{border-left:3px solid #eab308;padding-left:12px;margin:12px 0}.signal.buy{border-color:#22c55e}.signal.exit{border-color:#ef4444}
 a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 </style></head>
 <body>
-<header><h1>SLGL Compass</h1><p>SLGL market dashboard · alerts for manual review</p></header>
+<header><h1>SLGL Compass</h1><p>SLGL dip-to-reversal scanner · alerts for manual review only</p></header>
 <main>
 <section class="panel">
-<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span></div>
+<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span><span class="pill">30s–15m scans</span></div>
 <h2>Price chart</h2>
 <div class="row" style="margin-bottom:12px"><button class="active" data-interval="30S" onclick="setIntervalView('30S')">30 sec</button><button data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
 <div class="chart" id="tv_chart"></div>
 <p class="muted">Market data availability and delay depend on your TradingView account and exchange entitlements.</p>
 </section>
-<section class="grid">
-<div class="panel"><div class="muted">Trend status</div><div class="metric">Awaiting indicator</div><p class="muted">Add the companion Pine Script in TradingView.</p></div>
-<div class="panel"><div class="muted">Support / resistance</div><div class="metric">Not connected</div><p class="muted">Displayed by the Pine Script after you add it to your chart.</p></div>
-<div class="panel"><div class="muted">Buy / sell alerts</div><div class="metric">7 timeframes</div><p class="muted">30 seconds through 15 minutes. Create BUY and SELL alerts for each timeframe in TradingView.</p></div>
+<section class="panel">
+<h2>Dip-to-reversal signal plan</h2>
+<div class="signal"><b>1. EARLY DIP WATCH</b><p class="muted">Early heads-up when RSI is at or below the oversold threshold (default 35), starts turning up, and price stops closing lower. This is a watch alert, not a buy signal.</p></div>
+<div class="signal buy"><b>2. CONFIRMED REVERSAL BUY</b><p class="muted">Requires all three confirmations on a completed candle: volume above its average and rising, RSI rising, and a bullish candle (close above open).</p></div>
+<div class="signal exit"><b>3. EXIT WATCH</b><p class="muted">Retains the EMA / RSI / MACD / volume momentum-loss condition as an alert to review a possible exit.</p></div>
+<p class="muted">Each signal is scanned on 30-second, 1-, 2-, 3-, 5-, 10- and 15-minute intervals. Signals use completed candles to reduce intrabar repainting.</p>
 </section>
-<section class="panel"><h2>Getting your signals working</h2>
-<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in <code>SLGL_COMPASS.pine</code>.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>30 seconds</b> so the scanner can monitor all seven timeframes together.</li><li>Create TradingView alerts from the 14 conditions: BUY and SELL for 30s, 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li></ol>
-<p class="warning">The website displays an embedded chart; TradingView sends alerts directly to the delivery method you configure there (app, email, or webhook where supported). This website itself does not receive private TradingView alerts or connect to Robinhood. Use alerts for research and execute any trades manually in Robinhood. Test signals carefully; they are not financial advice.</p>
+<section class="grid">
+<div class="panel"><div class="muted">Scanner status</div><div class="metric">7 timeframes</div><p class="muted">Set the TradingView chart to 30 seconds and add the companion Pine Script.</p></div>
+<div class="panel"><div class="muted">Reversal confirmation</div><div class="metric">All 3 required</div><p class="muted">Rising volume + rising RSI + bullish candle.</p></div>
+<div class="panel"><div class="muted">Alert choices</div><div class="metric">21 conditions</div><p class="muted">Early dip, confirmed BUY and EXIT WATCH across seven timeframes.</p></div>
+</section>
+<section class="panel"><h2>Connect your TradingView alerts</h2>
+<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>30 seconds</b> so the scanner can monitor all seven timeframes together.</li><li>Create alerts from the script's 21 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 30s, 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
+<p class="warning">This website currently displays an embedded chart and strategy instructions; it does not ingest private TradingView alerts or send its own push notifications. It does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
 </main>
 <script>
