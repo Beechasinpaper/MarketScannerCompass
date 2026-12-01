@@ -1,43 +1,76 @@
 //@version=6
-indicator("SLGL Compass - Levels & Signals", overlay=true, max_lines_count=100, max_labels_count=100)
+indicator("SLGL Compass - Multi-Timeframe Alert Scanner", overlay=true, max_labels_count=100)
 
+// SLGL Compass scans confirmed candles on seven timeframes.
+// For the most reliable combined scan, set the TradingView chart to 30 seconds.
 fastLen = input.int(9, "Fast EMA", minval=1)
 slowLen = input.int(21, "Slow EMA", minval=1)
-pivotLen = input.int(5, "Pivot strength", minval=1)
 rsiLen = input.int(14, "RSI length", minval=1)
 volLen = input.int(20, "Volume average", minval=1)
-showLevels = input.bool(true, "Show automatic support / resistance")
+showChartEMAs = input.bool(true, "Show chart EMA lines")
 
-emaFast = ta.ema(close, fastLen)
-emaSlow = ta.ema(close, slowLen)
-rsiValue = ta.rsi(close, rsiLen)
-[macdLine, signalLine, _] = ta.macd(close, 12, 26, 9)
-volAvg = ta.sma(volume, volLen)
-trendUp = emaFast > emaSlow
-trendDown = emaFast < emaSlow
-volumeOK = volume > volAvg
-buySignal = ta.crossover(emaFast, emaSlow) and rsiValue > 50 and macdLine > signalLine and volumeOK
-sellSignal = ta.crossunder(emaFast, emaSlow) and rsiValue < 50 and macdLine < signalLine and volumeOK
+// Runs inside each requested timeframe. The [1] offsets and lookahead_on
+// use the last fully closed candle, avoiding signals that repaint mid-candle.
+f_confirmedSignals() =>
+    fast = ta.ema(close, fastLen)
+    slow = ta.ema(close, slowLen)
+    rsi = ta.rsi(close, rsiLen)
+    [macdLine, macdSignal, _] = ta.macd(close, 12, 26, 9)
+    volAverage = ta.sma(volume, volLen)
+    volumeOK = volume > volAverage
+    buy = ta.crossover(fast, slow) and rsi > 50 and macdLine > macdSignal and volumeOK
+    sell = ta.crossunder(fast, slow) and rsi < 50 and macdLine < macdSignal and volumeOK
+    [buy[1], sell[1]]
 
-ph = ta.pivothigh(high, pivotLen, pivotLen)
-pl = ta.pivotlow(low, pivotLen, pivotLen)
-var line resistanceLine = na
-var line supportLine = na
-if showLevels and not na(ph)
-    if not na(resistanceLine)
-        line.delete(resistanceLine)
-    resistanceLine := line.new(bar_index-pivotLen, ph, bar_index, ph, extend=extend.right, color=color.new(color.red, 15), width=2)
-if showLevels and not na(pl)
-    if not na(supportLine)
-        line.delete(supportLine)
-    supportLine := line.new(bar_index-pivotLen, pl, bar_index, pl, extend=extend.right, color=color.new(color.lime, 15), width=2)
+[buy30sRaw, sell30sRaw] = request.security(syminfo.tickerid, "30S", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy1mRaw, sell1mRaw] = request.security(syminfo.tickerid, "1", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy2mRaw, sell2mRaw] = request.security(syminfo.tickerid, "2", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy3mRaw, sell3mRaw] = request.security(syminfo.tickerid, "3", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy5mRaw, sell5mRaw] = request.security(syminfo.tickerid, "5", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy10mRaw, sell10mRaw] = request.security(syminfo.tickerid, "10", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[buy15mRaw, sell15mRaw] = request.security(syminfo.tickerid, "15", f_confirmedSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
-plot(emaFast, "EMA 9", color=color.aqua)
-plot(emaSlow, "EMA 21", color=color.orange)
-plotshape(buySignal, title="BUY", text="BUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white)
-plotshape(sellSignal, title="SELL", text="SELL", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white)
-bgcolor(trendUp ? color.new(color.green, 94) : trendDown ? color.new(color.red, 94) : na)
+// Convert each confirmed signal into a one-time event on the chart.
+buy30s = buy30sRaw and not buy30sRaw[1]
+sell30s = sell30sRaw and not sell30sRaw[1]
+buy1m = buy1mRaw and not buy1mRaw[1]
+sell1m = sell1mRaw and not sell1mRaw[1]
+buy2m = buy2mRaw and not buy2mRaw[1]
+sell2m = sell2mRaw and not sell2mRaw[1]
+buy3m = buy3mRaw and not buy3mRaw[1]
+sell3m = sell3mRaw and not sell3mRaw[1]
+buy5m = buy5mRaw and not buy5mRaw[1]
+sell5m = sell5mRaw and not sell5mRaw[1]
+buy10m = buy10mRaw and not buy10mRaw[1]
+sell10m = sell10mRaw and not sell10mRaw[1]
+buy15m = buy15mRaw and not buy15mRaw[1]
+sell15m = sell15mRaw and not sell15mRaw[1]
 
-alertcondition(buySignal, title="SLGL Compass BUY", message="SLGL Compass BUY signal on {{ticker}} at {{close}}")
-alertcondition(sellSignal, title="SLGL Compass SELL", message="SLGL Compass SELL signal on {{ticker}} at {{close}}")
-alertcondition(not buySignal and not sellSignal, title="SLGL Compass - No fresh signal", message="No fresh SLGL Compass signal on {{ticker}}. Review before trading.")
+// Visuals use the chart's own timeframe.
+chartFast = ta.ema(close, fastLen)
+chartSlow = ta.ema(close, slowLen)
+plot(showChartEMAs ? chartFast : na, "Fast EMA", color=color.aqua)
+plot(showChartEMAs ? chartSlow : na, "Slow EMA", color=color.orange)
+plotshape(buy30s or buy1m or buy2m or buy3m or buy5m or buy10m or buy15m, title="MTF BUY alert", text="BUY\nMTF", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white)
+plotshape(sell30s or sell1m or sell2m or sell3m or sell5m or sell10m or sell15m, title="MTF SELL alert", text="SELL\nMTF", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white)
+
+// Create separate TradingView alert choices for each scan timeframe.
+alertcondition(buy30s, "SLGL BUY - 30 seconds", "SLGL Compass BUY signal | timeframe: 30 seconds | {{ticker}} | close: {{close}}")
+alertcondition(sell30s, "SLGL SELL - 30 seconds", "SLGL Compass SELL signal | timeframe: 30 seconds | {{ticker}} | close: {{close}}")
+alertcondition(buy1m, "SLGL BUY - 1 minute", "SLGL Compass BUY signal | timeframe: 1 minute | {{ticker}} | close: {{close}}")
+alertcondition(sell1m, "SLGL SELL - 1 minute", "SLGL Compass SELL signal | timeframe: 1 minute | {{ticker}} | close: {{close}}")
+alertcondition(buy2m, "SLGL BUY - 2 minutes", "SLGL Compass BUY signal | timeframe: 2 minutes | {{ticker}} | close: {{close}}")
+alertcondition(sell2m, "SLGL SELL - 2 minutes", "SLGL Compass SELL signal | timeframe: 2 minutes | {{ticker}} | close: {{close}}")
+alertcondition(buy3m, "SLGL BUY - 3 minutes", "SLGL Compass BUY signal | timeframe: 3 minutes | {{ticker}} | close: {{close}}")
+alertcondition(sell3m, "SLGL SELL - 3 minutes", "SLGL Compass SELL signal | timeframe: 3 minutes | {{ticker}} | close: {{close}}")
+alertcondition(buy5m, "SLGL BUY - 5 minutes", "SLGL Compass BUY signal | timeframe: 5 minutes | {{ticker}} | close: {{close}}")
+alertcondition(sell5m, "SLGL SELL - 5 minutes", "SLGL Compass SELL signal | timeframe: 5 minutes | {{ticker}} | close: {{close}}")
+alertcondition(buy10m, "SLGL BUY - 10 minutes", "SLGL Compass BUY signal | timeframe: 10 minutes | {{ticker}} | close: {{close}}")
+alertcondition(sell10m, "SLGL SELL - 10 minutes", "SLGL Compass SELL signal | timeframe: 10 minutes | {{ticker}} | close: {{close}}")
+alertcondition(buy15m, "SLGL BUY - 15 minutes", "SLGL Compass BUY signal | timeframe: 15 minutes | {{ticker}} | close: {{close}}")
+alertcondition(sell15m, "SLGL SELL - 15 minutes", "SLGL Compass SELL signal | timeframe: 15 minutes | {{ticker}} | close: {{close}}")
+
+var table status = table.new(position.top_right, 1, 2, border_width=1)
+if barstate.islast
+    table.cell(status, 0, 0, "SLGL MULTI-TF SCANNER", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(status, 0, 1, timeframe.in_seconds() == 30 ? "7 scans active • 30s–15m" : "Set chart to 30 seconds for all scans", text_color=color.white, bgcolor=timeframe.in_seconds() == 30 ? color.rgb(20, 100, 65) : color.rgb(150, 90, 20))
