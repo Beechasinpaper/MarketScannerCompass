@@ -27,18 +27,18 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 </section>
 <section class="panel" id="signal-dashboard">
 <div class="row" style="justify-content:space-between"><h2 style="margin:0">Multi-timeframe signal dashboard</h2><span class="pill">6 scans · 1m–15m</span></div>
-<p class="muted">Signal status by scan interval. The website is not yet connected to a live TradingView alert feed.</p>
+<p class="muted">Live signal events received from TradingView. A signal appears here after a valid webhook arrives.</p>
 <div class="table-wrap"><table class="scan-table" aria-label="SLGL Compass signal dashboard">
 <thead><tr><th>SCAN</th><th>EARLY DIP</th><th>BUY</th><th>EXIT</th></tr></thead>
 <tbody>
-<tr><td><b>1 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
-<tr><td><b>2 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
-<tr><td><b>3 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
-<tr><td><b>5 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
-<tr><td><b>10 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
-<tr><td><b>15 MIN</b></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td><td><span class="state">CHART ONLY</span></td></tr>
+<tr><td><b>1 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr><td><b>2 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr><td><b>3 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr><td><b>5 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr><td><b>10 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr><td><b>15 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
 </tbody></table></div>
-<div class="feed-note"><b>Live connection not active:</b> These labels are not live signal readings. For real-time ACTIVE/clear statuses here, SLGL Compass needs a TradingView alert webhook and a receiver on the website. Until that is configured, use the signal labels and dashboard inside your TradingView chart.</div>
+<div class="feed-note" id="feed-status"><b>Waiting for first alert.</b> This dashboard updates when TradingView sends a webhook. Signals are alert-only; no trades are placed.</div>
 </section>
 <section class="panel">
 <h2>Dip-to-reversal signal plan</h2>
@@ -52,9 +52,14 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <div class="panel"><div class="muted">Reversal confirmation</div><div class="metric">All 3 required</div><p class="muted">Rising volume + rising RSI + bullish candle.</p></div>
 <div class="panel"><div class="muted">Alert choices</div><div class="metric">18 alert conditions</div><p class="muted">Early dip, confirmed BUY and EXIT WATCH across six timeframes.</p></div>
 </section>
+<section class="panel"><h2>Live webhook setup</h2>
+<p class="muted">Receiver endpoint: <code>/api/webhook?token=YOUR_SECRET</code>. Set the Railway environment variable <code>WEBHOOK_SECRET</code> before sending alerts. Expected alert message JSON:</p>
+<pre style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px">{"ticker":"SLGL","timeframe":"1","signal":"BUY","price":"optional"}</pre>
+<p class="muted">Allowed signals: EARLY_DIP, BUY, EXIT. Allowed timeframes: 1, 2, 3, 5, 10, 15.</p>
+</section>
 <section class="panel"><h2>Connect your TradingView alerts</h2>
 <ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 18 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
-<p class="warning">This website currently displays an embedded chart and strategy instructions; it does not yet ingest private TradingView alerts or send its own push notifications. The website dashboard above is a display guide, not a live feed. It does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
+<p class="warning">The webhook receiver is now included, but it only displays alerts after a compatible alert source sends them. The website does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
 </main>
 <script>
