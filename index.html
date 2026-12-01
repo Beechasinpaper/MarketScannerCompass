@@ -18,27 +18,27 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <section class="panel">
 <div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span></div>
 <h2>Price chart</h2>
-<div class="row" style="margin-bottom:12px"><button id="one" class="active" onclick="setIntervalView('1')">1 minute</button><button id="five" onclick="setIntervalView('5')">5 minutes</button></div>
+<div class="row" style="margin-bottom:12px"><button class="active" data-interval="30S" onclick="setIntervalView('30S')">30 sec</button><button data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
 <div class="chart" id="tv_chart"></div>
 <p class="muted">Market data availability and delay depend on your TradingView account and exchange entitlements.</p>
 </section>
 <section class="grid">
 <div class="panel"><div class="muted">Trend status</div><div class="metric">Awaiting indicator</div><p class="muted">Add the companion Pine Script in TradingView.</p></div>
 <div class="panel"><div class="muted">Support / resistance</div><div class="metric">Not connected</div><p class="muted">Displayed by the Pine Script after you add it to your chart.</p></div>
-<div class="panel"><div class="muted">Buy / sell alerts</div><div class="metric">Not connected</div><p class="muted">Create alerts in TradingView using the indicator conditions.</p></div>
+<div class="panel"><div class="muted">Buy / sell alerts</div><div class="metric">7 timeframes</div><p class="muted">30 seconds through 15 minutes. Create BUY and SELL alerts for each timeframe in TradingView.</p></div>
 </section>
 <section class="panel"><h2>Getting your signals working</h2>
-<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in <code>SLGL_COMPASS.pine</code>.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Create TradingView alerts from the indicator's alert conditions.</li></ol>
-<p class="warning">This website currently displays an embedded chart. It does not receive your private TradingView alerts, send its own push notifications, or connect to Robinhood. Use alerts for research and execute any trades manually in Robinhood. Test signals carefully; they are not financial advice.</p>
+<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in <code>SLGL_COMPASS.pine</code>.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>30 seconds</b> so the scanner can monitor all seven timeframes together.</li><li>Create TradingView alerts from the 14 conditions: BUY and SELL for 30s, 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li></ol>
+<p class="warning">The website displays an embedded chart; TradingView sends alerts directly to the delivery method you configure there (app, email, or webhook where supported). This website itself does not receive private TradingView alerts or connect to Robinhood. Use alerts for research and execute any trades manually in Robinhood. Test signals carefully; they are not financial advice.</p>
 </section>
 </main>
 <script>
-let tvInterval='1';
+let tvInterval='30S';
 function renderChart(){
  const box=document.getElementById('tv_chart');
  box.innerHTML='<iframe title="SLGL TradingView chart" width="100%" height="100%" frameborder="0" src="https://www.tradingview.com/widgetembed/?symbol=NASDAQ%3ASLGL&interval='+tvInterval+'&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=%230b1220&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&studies=[]" allowtransparency="true" scrolling="no"></iframe>';
 }
-function setIntervalView(v){tvInterval=v;document.getElementById('one').classList.toggle('active',v==='1');document.getElementById('five').classList.toggle('active',v==='5');renderChart()}
+function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));renderChart()}
 renderChart();
 </script>
 </body></html>
