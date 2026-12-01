@@ -56,7 +56,8 @@ sell5m = sell5mRaw and not sell5mRaw[1]
 sell10m = sell10mRaw and not sell10mRaw[1]
 sell15m = sell15mRaw and not sell15mRaw[1]
 
-// Visuals use the chart's own timeframe.
+// Visuals use the chart's own timeframe. The multi-timeframe dashboard
+// below shows exactly which scan interval produced each live signal.
 chartFast = ta.ema(close, fastLen)
 chartSlow = ta.ema(close, slowLen)
 anyEarly = early1m or early2m or early3m or early5m or early10m or early15m
@@ -64,9 +65,44 @@ anyBuy = buy1m or buy2m or buy3m or buy5m or buy10m or buy15m
 anySell = sell1m or sell2m or sell3m or sell5m or sell10m or sell15m
 plot(showChartEMAs ? chartFast : na, "Fast EMA", color=color.aqua)
 plot(showChartEMAs ? chartSlow : na, "Slow EMA", color=color.orange)
-plotshape(anyEarly, title="Early dip warning", text="DIP\nWATCH", style=shape.labelup, location=location.belowbar, color=color.orange, textcolor=color.black)
-plotshape(anyBuy, title="Confirmed reversal BUY", text="REVERSAL\nBUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white)
-plotshape(anySell, title="Momentum exit warning", text="EXIT\nWATCH", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white)
+plotshape(anyEarly, title="EARLY DIP signal", text="EARLY\\nDIP", style=shape.labelup, location=location.belowbar, color=color.orange, textcolor=color.black, size=size.small)
+plotshape(anyBuy, title="CONFIRMED BUY signal", text="CONFIRMED\\nBUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white, size=size.small)
+plotshape(anySell, title="EXIT WATCH signal", text="EXIT\\nWATCH", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white, size=size.small)
+
+// Multi-timeframe signal dashboard: ACTIVE identifies the interval(s)
+// currently producing a signal. It uses only built-in Pine table/plot features.
+f_signalText(_active) => _active ? "ACTIVE" : "—"
+f_signalBg(_active, _color) => _active ? _color : color.new(color.gray, 85)
+var table dashboard = table.new(position.top_right, 4, 7, border_width=1, frame_width=1)
+if barstate.islast
+    table.cell(dashboard, 0, 0, "SCAN", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 1, 0, "EARLY DIP", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 2, 0, "BUY", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 3, 0, "EXIT", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 0, 1, "1 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 1, f_signalText(early1m), text_color=color.white, bgcolor=f_signalBg(early1m, color.orange))
+    table.cell(dashboard, 2, 1, f_signalText(buy1m), text_color=color.white, bgcolor=f_signalBg(buy1m, color.green))
+    table.cell(dashboard, 3, 1, f_signalText(sell1m), text_color=color.white, bgcolor=f_signalBg(sell1m, color.red))
+    table.cell(dashboard, 0, 2, "2 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 2, f_signalText(early2m), text_color=color.white, bgcolor=f_signalBg(early2m, color.orange))
+    table.cell(dashboard, 2, 2, f_signalText(buy2m), text_color=color.white, bgcolor=f_signalBg(buy2m, color.green))
+    table.cell(dashboard, 3, 2, f_signalText(sell2m), text_color=color.white, bgcolor=f_signalBg(sell2m, color.red))
+    table.cell(dashboard, 0, 3, "3 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 3, f_signalText(early3m), text_color=color.white, bgcolor=f_signalBg(early3m, color.orange))
+    table.cell(dashboard, 2, 3, f_signalText(buy3m), text_color=color.white, bgcolor=f_signalBg(buy3m, color.green))
+    table.cell(dashboard, 3, 3, f_signalText(sell3m), text_color=color.white, bgcolor=f_signalBg(sell3m, color.red))
+    table.cell(dashboard, 0, 4, "5 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 4, f_signalText(early5m), text_color=color.white, bgcolor=f_signalBg(early5m, color.orange))
+    table.cell(dashboard, 2, 4, f_signalText(buy5m), text_color=color.white, bgcolor=f_signalBg(buy5m, color.green))
+    table.cell(dashboard, 3, 4, f_signalText(sell5m), text_color=color.white, bgcolor=f_signalBg(sell5m, color.red))
+    table.cell(dashboard, 0, 5, "10 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 5, f_signalText(early10m), text_color=color.white, bgcolor=f_signalBg(early10m, color.orange))
+    table.cell(dashboard, 2, 5, f_signalText(buy10m), text_color=color.white, bgcolor=f_signalBg(buy10m, color.green))
+    table.cell(dashboard, 3, 5, f_signalText(sell10m), text_color=color.white, bgcolor=f_signalBg(sell10m, color.red))
+    table.cell(dashboard, 0, 6, "15 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 6, f_signalText(early15m), text_color=color.white, bgcolor=f_signalBg(early15m, color.orange))
+    table.cell(dashboard, 2, 6, f_signalText(buy15m), text_color=color.white, bgcolor=f_signalBg(buy15m, color.green))
+    table.cell(dashboard, 3, 6, f_signalText(sell15m), text_color=color.white, bgcolor=f_signalBg(sell15m, color.red))
 
 // TradingView alert choices: three alert types for each of six timeframes.
 alertcondition(early1m, "SLGL EARLY DIP - 1 minute", "SLGL Compass EARLY DIP WATCH | 1 minute | {{ticker}} | close: {{close}}")
