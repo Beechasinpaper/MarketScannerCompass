@@ -123,8 +123,3 @@ alertcondition(sell10m, "SLGL EXIT WATCH - 10 minutes", "SLGL Compass EXIT WATCH
 alertcondition(early15m, "SLGL EARLY DIP - 15 minutes", "SLGL Compass EARLY DIP WATCH | 15 minutes | {{ticker}} | close: {{close}}")
 alertcondition(buy15m, "SLGL CONFIRMED BUY - 15 minutes", "SLGL Compass CONFIRMED REVERSAL BUY (volume + RSI + bullish candle) | 15 minutes | {{ticker}} | close: {{close}}")
 alertcondition(sell15m, "SLGL EXIT WATCH - 15 minutes", "SLGL Compass EXIT WATCH | 15 minutes | {{ticker}} | close: {{close}}")
-
-var table status = table.new(position.top_right, 1, 2, border_width=1)
-if barstate.islast
-    table.cell(status, 0, 0, "SLGL DIP-TO-REVERSAL SCANNER", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
-    table.cell(status, 0, 1, timeframe.in_seconds() == 60 ? "6 scans active • 1m–15m" : "Set chart to 1 minute for all scans", text_color=color.white, bgcolor=timeframe.in_seconds() == 60 ? color.rgb(20, 100, 65) : color.rgb(150, 90, 20))
