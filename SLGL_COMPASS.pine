@@ -1,8 +1,8 @@
 //@version=6
 indicator("SLGL Compass - Dip-to-Reversal Alert Scanner", overlay=true, max_labels_count=100)
 
-// SLGL Compass: alert-only dip/reversal scanner across 30s–15m.
-// Set the TradingView chart to 30 seconds for all seven scans.
+// SLGL Compass: alert-only dip/reversal scanner across 1m–15m.
+// Set the TradingView chart to 1 minute for all six scans.
 fastLen = input.int(9, "Fast EMA", minval=1)
 slowLen = input.int(21, "Slow EMA", minval=1)
 rsiLen = input.int(14, "RSI length", minval=1)
@@ -29,7 +29,6 @@ f_dipReversalSignals() =>
     exitSignal = ta.crossunder(fast, slow) and rsi < 50 and macdLine < macdSignal and volume > volAverage
     [earlyDip[1], confirmedReversal[1], exitSignal[1]]
 
-[early30sRaw, buy30sRaw, sell30sRaw] = request.security(syminfo.tickerid, "30S", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 [early1mRaw, buy1mRaw, sell1mRaw] = request.security(syminfo.tickerid, "1", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 [early2mRaw, buy2mRaw, sell2mRaw] = request.security(syminfo.tickerid, "2", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 [early3mRaw, buy3mRaw, sell3mRaw] = request.security(syminfo.tickerid, "3", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
@@ -38,21 +37,18 @@ f_dipReversalSignals() =>
 [early15mRaw, buy15mRaw, sell15mRaw] = request.security(syminfo.tickerid, "15", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
 // One-time events prevent repeated alerts while a condition remains true.
-early30s = early30sRaw and not early30sRaw[1]
 early1m = early1mRaw and not early1mRaw[1]
 early2m = early2mRaw and not early2mRaw[1]
 early3m = early3mRaw and not early3mRaw[1]
 early5m = early5mRaw and not early5mRaw[1]
 early10m = early10mRaw and not early10mRaw[1]
 early15m = early15mRaw and not early15mRaw[1]
-buy30s = buy30sRaw and not buy30sRaw[1]
 buy1m = buy1mRaw and not buy1mRaw[1]
 buy2m = buy2mRaw and not buy2mRaw[1]
 buy3m = buy3mRaw and not buy3mRaw[1]
 buy5m = buy5mRaw and not buy5mRaw[1]
 buy10m = buy10mRaw and not buy10mRaw[1]
 buy15m = buy15mRaw and not buy15mRaw[1]
-sell30s = sell30sRaw and not sell30sRaw[1]
 sell1m = sell1mRaw and not sell1mRaw[1]
 sell2m = sell2mRaw and not sell2mRaw[1]
 sell3m = sell3mRaw and not sell3mRaw[1]
@@ -63,19 +59,16 @@ sell15m = sell15mRaw and not sell15mRaw[1]
 // Visuals use the chart's own timeframe.
 chartFast = ta.ema(close, fastLen)
 chartSlow = ta.ema(close, slowLen)
-anyEarly = early30s or early1m or early2m or early3m or early5m or early10m or early15m
-anyBuy = buy30s or buy1m or buy2m or buy3m or buy5m or buy10m or buy15m
-anySell = sell30s or sell1m or sell2m or sell3m or sell5m or sell10m or sell15m
+anyEarly = early1m or early2m or early3m or early5m or early10m or early15m
+anyBuy = buy1m or buy2m or buy3m or buy5m or buy10m or buy15m
+anySell = sell1m or sell2m or sell3m or sell5m or sell10m or sell15m
 plot(showChartEMAs ? chartFast : na, "Fast EMA", color=color.aqua)
 plot(showChartEMAs ? chartSlow : na, "Slow EMA", color=color.orange)
 plotshape(anyEarly, title="Early dip warning", text="DIP\nWATCH", style=shape.labelup, location=location.belowbar, color=color.orange, textcolor=color.black)
 plotshape(anyBuy, title="Confirmed reversal BUY", text="REVERSAL\nBUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white)
 plotshape(anySell, title="Momentum exit warning", text="EXIT\nWATCH", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white)
 
-// TradingView alert choices: three alert types for each of seven timeframes.
-alertcondition(early30s, "SLGL EARLY DIP - 30 seconds", "SLGL Compass EARLY DIP WATCH | 30 seconds | {{ticker}} | close: {{close}}")
-alertcondition(buy30s, "SLGL CONFIRMED BUY - 30 seconds", "SLGL Compass CONFIRMED REVERSAL BUY (volume + RSI + bullish candle) | 30 seconds | {{ticker}} | close: {{close}}")
-alertcondition(sell30s, "SLGL EXIT WATCH - 30 seconds", "SLGL Compass EXIT WATCH | 30 seconds | {{ticker}} | close: {{close}}")
+// TradingView alert choices: three alert types for each of six timeframes.
 alertcondition(early1m, "SLGL EARLY DIP - 1 minute", "SLGL Compass EARLY DIP WATCH | 1 minute | {{ticker}} | close: {{close}}")
 alertcondition(buy1m, "SLGL CONFIRMED BUY - 1 minute", "SLGL Compass CONFIRMED REVERSAL BUY (volume + RSI + bullish candle) | 1 minute | {{ticker}} | close: {{close}}")
 alertcondition(sell1m, "SLGL EXIT WATCH - 1 minute", "SLGL Compass EXIT WATCH | 1 minute | {{ticker}} | close: {{close}}")
@@ -98,4 +91,4 @@ alertcondition(sell15m, "SLGL EXIT WATCH - 15 minutes", "SLGL Compass EXIT WATCH
 var table status = table.new(position.top_right, 1, 2, border_width=1)
 if barstate.islast
     table.cell(status, 0, 0, "SLGL DIP-TO-REVERSAL SCANNER", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
-    table.cell(status, 0, 1, timeframe.in_seconds() == 30 ? "7 scans active • 30s–15m" : "Set chart to 30 seconds for all scans", text_color=color.white, bgcolor=timeframe.in_seconds() == 30 ? color.rgb(20, 100, 65) : color.rgb(150, 90, 20))
+    table.cell(status, 0, 1, timeframe.in_seconds() == 60 ? "6 scans active • 1m–15m" : "Set chart to 1 minute for all scans", text_color=color.white, bgcolor=timeframe.in_seconds() == 60 ? color.rgb(20, 100, 65) : color.rgb(150, 90, 20))
