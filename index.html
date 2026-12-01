@@ -17,9 +17,9 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <header><h1>SLGL Compass</h1><p>SLGL dip-to-reversal scanner · alerts for manual review only</p></header>
 <main>
 <section class="panel">
-<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span><span class="pill">30s–15m scans</span></div>
+<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
 <h2>Price chart</h2>
-<div class="row" style="margin-bottom:12px"><button class="active" data-interval="30S" onclick="setIntervalView('30S')">30 sec</button><button data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
+<div class="row" style="margin-bottom:12px"><button data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
 <div class="chart" id="tv_chart"></div>
 <p class="muted">Market data availability and delay depend on your TradingView account and exchange entitlements.</p>
 </section>
@@ -28,20 +28,20 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <div class="signal"><b>1. EARLY DIP WATCH</b><p class="muted">Early heads-up when RSI is at or below the oversold threshold (default 35), starts turning up, and price stops closing lower. This is a watch alert, not a buy signal.</p></div>
 <div class="signal buy"><b>2. CONFIRMED REVERSAL BUY</b><p class="muted">Requires all three confirmations on a completed candle: volume above its average and rising, RSI rising, and a bullish candle (close above open).</p></div>
 <div class="signal exit"><b>3. EXIT WATCH</b><p class="muted">Retains the EMA / RSI / MACD / volume momentum-loss condition as an alert to review a possible exit.</p></div>
-<p class="muted">Each signal is scanned on 30-second, 1-, 2-, 3-, 5-, 10- and 15-minute intervals. Signals use completed candles to reduce intrabar repainting.</p>
+<p class="muted">Each signal is scanned on 1-, 2-, 3-, 5-, 10- and 15-minute intervals. Signals use completed candles to reduce intrabar repainting.</p>
 </section>
 <section class="grid">
-<div class="panel"><div class="muted">Scanner status</div><div class="metric">7 timeframes</div><p class="muted">Set the TradingView chart to 30 seconds and add the companion Pine Script.</p></div>
+<div class="panel"><div class="muted">Scanner status</div><div class="metric">6 timeframes</div><p class="muted">Set the TradingView chart to 1 minute and add the companion Pine Script.</p></div>
 <div class="panel"><div class="muted">Reversal confirmation</div><div class="metric">All 3 required</div><p class="muted">Rising volume + rising RSI + bullish candle.</p></div>
-<div class="panel"><div class="muted">Alert choices</div><div class="metric">21 conditions</div><p class="muted">Early dip, confirmed BUY and EXIT WATCH across seven timeframes.</p></div>
+<div class="panel"><div class="muted">Alert choices</div><div class="metric">18 conditions</div><p class="muted">Early dip, confirmed BUY and EXIT WATCH across six timeframes.</p></div>
 </section>
 <section class="panel"><h2>Connect your TradingView alerts</h2>
-<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>30 seconds</b> so the scanner can monitor all seven timeframes together.</li><li>Create alerts from the script's 21 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 30s, 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
+<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 21 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
 <p class="warning">This website currently displays an embedded chart and strategy instructions; it does not ingest private TradingView alerts or send its own push notifications. It does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
 </main>
 <script>
-let tvInterval='30S';
+let tvInterval='1';
 function renderChart(){
  const box=document.getElementById('tv_chart');
  box.innerHTML='<iframe title="SLGL TradingView chart" width="100%" height="100%" frameborder="0" src="https://www.tradingview.com/widgetembed/?symbol=NASDAQ%3ASLGL&interval='+tvInterval+'&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=%230b1220&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&studies=[]" allowtransparency="true" scrolling="no"></iframe>';
