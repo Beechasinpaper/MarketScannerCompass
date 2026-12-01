@@ -21,7 +21,8 @@ f_dipReversalSignals() =>
     risingVolume = volume > volAverage and volume > volume[1]
     risingRsi = rsi > rsi[1]
     bullishCandle = close > open
-    confirmedReversal = risingVolume and risingRsi and bullishCandle
+    recentDip = ta.lowest(rsi, 5) <= dipRsiLevel
+    confirmedReversal = recentDip and risingRsi and risingVolume and bullishCandle
     fast = ta.ema(close, fastLen)
     slow = ta.ema(close, slowLen)
     [macdLine, macdSignal, _] = ta.macd(close, 12, 26, 9)
