@@ -1,0 +1,12 @@
+{
+  "name": "slgl-compass",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SLGL Compass alert-only dashboard and TradingView webhook receiver",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
