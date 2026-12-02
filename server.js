@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const marketScanner = require('./market-scanner');
 
 const PORT = process.env.PORT || 3000;
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET;
@@ -23,7 +24,11 @@ function readBody(req) {
 }
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ok:true,service:'SLGL Compass receiver',webhookConfigured:Boolean(WEBHOOK_SECRET)});
+  if (req.method === 'GET' && url.pathname === '/api/health') {
+    return send(res,200,{ok:true,service:'Compass Market Scanner + SLGL Compass',webhookConfigured:Boolean(WEBHOOK_SECRET),marketScanner:marketScanner.status()});
+  }
+  if (req.method === 'GET' && url.pathname === '/api/market/status') return send(res,200,marketScanner.status());
+  if (req.method === 'GET' && url.pathname === '/api/market/signals') return send(res,200,{signals:marketScanner.getSignals(),status:marketScanner.status(),updatedAt:new Date().toISOString()});
   if (req.method === 'GET' && url.pathname === '/api/signals') {
     const now = Date.now();
     const signals = {};
@@ -62,4 +67,7 @@ const server = http.createServer(async (req,res) => {
   }
   return send(res,405,{error:'Method not allowed'});
 });
-server.listen(PORT,'0.0.0.0',()=>console.log('SLGL Compass listening on '+PORT));
+server.listen(PORT,'0.0.0.0',()=>{
+  console.log('Compass Market Scanner listening on '+PORT);
+  marketScanner.start();
+});
