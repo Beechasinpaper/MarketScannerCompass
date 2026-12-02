@@ -112,7 +112,8 @@ async function enableMarketNotifications(){
  const b=document.getElementById('enable-market-notifications');
  b.textContent=permission==='granted'?'Browser alerts enabled':'Browser alerts not enabled';
 }
-\nasync function refreshMarketScanner(){
+
+async function refreshMarketScanner(){
  try{
   const [sr,rr]=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
   if(!sr.ok||!rr.ok)throw new Error('Scanner API unavailable');
