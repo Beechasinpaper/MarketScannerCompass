@@ -102,69 +102,49 @@ function renderChart(){
 }
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));renderChart()}
 renderChart();
-
-
-let marketFirstLoad=true;
+let firstMarketLoad=true;
 const seenMarketAlerts=new Set();
 async function enableMarketNotifications(){
  if(!('Notification' in window)){alert('This browser does not support desktop notifications.');return;}
  const permission=await Notification.requestPermission();
- const b=document.getElementById('enable-market-notifications');
- b.textContent=permission==='granted'?'Browser alerts enabled':'Browser alerts not enabled';
+ document.getElementById('enable-market-notifications').textContent=permission==='granted'?'Browser alerts enabled':'Browser alerts not enabled';
 }
-
+function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function refreshMarketScanner(){
  try{
-  const [sr,rr]=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
-  if(!sr.ok||!rr.ok)throw new Error('Scanner API unavailable');
-  const s=await sr.json(),d=await rr.json(),items=d.signals||[];
-  document.getElementById('market-state').textContent=s.configured?(s.lastError?'DATA ISSUE':'SCANNING'): 'NEEDS ALPACA KEYS';
+  const results=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
+  if(!results[0].ok||!results[1].ok)throw new Error('Scanner API unavailable');
+  const s=await results[0].json(),d=await results[1].json(),items=d.signals||[];
+  document.getElementById('market-state').textContent=s.configured?(s.lastError?'DATA ISSUE':'SCANNING'):'NEEDS ALPACA KEYS';
   document.getElementById('universe-count').textContent=s.universeCount?s.universeCount.toLocaleString():'—';
   document.getElementById('rotation-time').textContent=s.estimatedFullRotationMinutes?Math.ceil(s.estimatedFullRotationMinutes)+' min':'—';
   document.getElementById('batch-count').textContent=s.lastBatchSymbols||0;
   document.getElementById('market-alert-count').textContent=items.length;
   const status=document.getElementById('market-feed-status');
-  if(!s.configured)status.innerHTML='<b>Alpaca connection not configured.</b> Add APCA_API_KEY_ID and APCA_API_SECRET_KEY in Railway Variables. Set ALPACA_DATA_FEED=iex for the IEX feed. Then redeploy.';
+  if(!s.configured)status.innerHTML='<b>Alpaca connection not configured.</b> Add APCA_API_KEY_ID and APCA_API_SECRET_KEY in Railway Variables. Set ALPACA_DATA_FEED=iex. Then redeploy.';
   else if(s.lastError)status.textContent='Scanner issue: '+s.lastError;
   else if(!s.lastCycleAt)status.textContent='Credentials found. Waiting for the first completed scan batch…';
   else status.textContent='Connected to Alpaca ('+s.feed.toUpperCase()+'). Last batch: '+new Date(s.lastCycleAt).toLocaleTimeString()+'. Scanning '+s.lastBatchSymbols+' symbols in the latest batch; estimated full rotation '+Math.ceil(s.estimatedFullRotationMinutes||0)+' minutes.';
   items.forEach(x=>{
    const key=[x.symbol,x.type,x.timeframe,x.receivedAt].join(':');
    if(!seenMarketAlerts.has(key)){
-    if(!marketFirstLoad && 'Notification' in window && Notification.permission==='granted'){
-     try{new Notification('Compass: '+(x.label||x.type)+' — '+x.symbol,{body:x.timeframe+'m · 
-  rows.innerHTML=items.length?items.slice(0,100).map(x=>{
-   const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
-   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>
-</body></html>
-+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
-  }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
-  document.getElementById('most-active-list').innerHTML=(s.shortlist?.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
-  document.getElementById('market-movers-list').innerHTML=(s.shortlist?.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
- }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
-}
-function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-refreshMarketScanner();setInterval(refreshMarketScanner,30000);
-</script>
-</body></html>
-+Number(x.price).toFixed(2)+' · score '+x.score+'/100'});}catch(_){}
+    if(!firstMarketLoad&&'Notification' in window&&Notification.permission==='granted'){
+     try{new Notification('Compass: '+(x.label||x.type)+' — '+x.symbol,{body:x.timeframe+'m · $'+Number(x.price).toFixed(2)+' · score '+x.score+'/100'});}catch(_){}
     }
     seenMarketAlerts.add(key);
    }
   });
-  marketFirstLoad=false;
+  firstMarketLoad=false;
   const rows=document.getElementById('market-signal-rows');
   rows.innerHTML=items.length?items.slice(0,100).map(x=>{
    const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
-   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>
-</body></html>
-+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
+   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>$'+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
   }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
-  document.getElementById('most-active-list').innerHTML=(s.shortlist?.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
-  document.getElementById('market-movers-list').innerHTML=(s.shortlist?.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
+  document.getElementById('most-active-list').innerHTML=(s.shortlist&&s.shortlist.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
+  document.getElementById('market-movers-list').innerHTML=(s.shortlist&&s.shortlist.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
  }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
 }
-function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-refreshMarketScanner();setInterval(refreshMarketScanner,30000);
+refreshMarketScanner();
+setInterval(refreshMarketScanner,30000);
 </script>
 </body></html>
