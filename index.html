@@ -14,9 +14,23 @@ button{border:1px solid #39516f;background:#1b2c43;color:#fff;padding:9px 14px;b
 .scan-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}.scan-table th,.scan-table td{padding:12px 10px;border-bottom:1px solid #2b3a50;text-align:center}.scan-table th{color:#a9bdd8;font-weight:650}.scan-table th:first-child,.scan-table td:first-child{text-align:left}.state{display:inline-block;padding:5px 9px;border-radius:999px;background:#26364b;color:#bdcce0;font-size:12px;font-weight:700}.state.dip{background:#59451b;color:#ffd783}.state.buy{background:#174d35;color:#a7f3c5}.state.exit{background:#5b252b;color:#ffc0c5}.feed-note{border-left:3px solid #eab308;padding:10px 12px;background:#1b293b;border-radius:7px;color:#c9d5e5;margin-top:14px}.table-wrap{overflow-x:auto}
 
 a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
+
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:14px 0}
+.market-metric{background:#0b1627;border:1px solid #2a3d57;border-radius:10px;padding:13px}
+.market-metric strong{display:block;font-size:22px;margin-top:5px}
+.market-table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+.market-table th,.market-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}
+.market-table th{color:#a9bdd8}
+.market-table-wrap{overflow:auto}
+.market-tag{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;margin:2px;font-size:11px}
+.market-tag.buy,.market-tag.up{background:#174d35;color:#a7f3c5}
+.market-tag.exit{background:#5b252b;color:#ffc0c5}
+.market-tag.early,.market-tag.surge{background:#59451b;color:#ffd783}
+.market-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.market-list{margin:8px 0 0;padding-left:20px;color:#c9d5e5;line-height:1.8}
 </style></head>
 <body>
-<header><h1>SLGL Compass</h1><p>SLGL dip-to-reversal scanner · alerts for manual review only</p></header>
+<header><h1>Compass Market Scanner</h1><p>Market-wide US stock discovery + SLGL multi-timeframe alerts · alert-only, no automatic orders</p></header>
 <main>
 <section class="panel">
 <div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
@@ -61,6 +75,24 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 18 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
 <p class="warning">The webhook receiver is now included, but it only displays alerts after a compatible alert source sends them. The website does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
+
+<section class="panel" id="market-scanner">
+<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><span class="pill" id="market-state">CONNECTING</span></div>
+<div class="market-grid">
+ <div class="market-metric"><span class="muted">Active US stocks</span><strong id="universe-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Full-universe rotation</span><strong id="rotation-time">—</strong></div>
+ <div class="market-metric"><span class="muted">Symbols in last batch</span><strong id="batch-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Live scanner alerts</span><strong id="market-alert-count">0</strong></div>
+</div>
+<div class="feed-note" id="market-feed-status">Checking Alpaca connection. Add your Alpaca credentials to Railway to start scanning.</div>
+<h3>Market signals</h3>
+<div class="market-table-wrap"><table class="market-table"><thead><tr><th>STOCK</th><th>SIGNAL</th><th>TIMEFRAME</th><th>PRICE</th><th>MOVE (5 bars)</th><th>VOL RATIO</th><th>RSI</th><th>SCORE</th></tr></thead><tbody id="market-signal-rows"><tr><td colspan="8" class="muted">Waiting for scanner data…</td></tr></tbody></table></div>
+<div class="market-columns" style="margin-top:16px">
+ <div><b>High-volume shortlist</b><ol class="market-list" id="most-active-list"><li>Waiting for Alpaca data…</li></ol></div>
+ <div><b>Market movers shortlist</b><ol class="market-list" id="market-movers-list"><li>Waiting for Alpaca data…</li></ol></div>
+</div>
+<p class="muted" style="margin-top:14px">Signals are technical screening alerts, not predictions or guarantees. The scanner rotates through the active US-equity universe in batches; the rotation estimate shows how long a complete pass takes. Feed coverage depends on your Alpaca subscription. No orders are ever submitted.</p>
+</section>
 </main>
 <script>
 let tvInterval='1';
@@ -70,5 +102,34 @@ function renderChart(){
 }
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));renderChart()}
 renderChart();
+
+async function refreshMarketScanner(){
+ try{
+  const [sr,rr]=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
+  if(!sr.ok||!rr.ok)throw new Error('Scanner API unavailable');
+  const s=await sr.json(),d=await rr.json(),items=d.signals||[];
+  document.getElementById('market-state').textContent=s.configured?(s.lastError?'DATA ISSUE':'SCANNING'): 'NEEDS ALPACA KEYS';
+  document.getElementById('universe-count').textContent=s.universeCount?s.universeCount.toLocaleString():'—';
+  document.getElementById('rotation-time').textContent=s.estimatedFullRotationMinutes?Math.ceil(s.estimatedFullRotationMinutes)+' min':'—';
+  document.getElementById('batch-count').textContent=s.lastBatchSymbols||0;
+  document.getElementById('market-alert-count').textContent=items.length;
+  const status=document.getElementById('market-feed-status');
+  if(!s.configured)status.innerHTML='<b>Alpaca connection not configured.</b> Add APCA_API_KEY_ID and APCA_API_SECRET_KEY in Railway Variables. Set ALPACA_DATA_FEED=iex for the IEX feed. Then redeploy.';
+  else if(s.lastError)status.textContent='Scanner issue: '+s.lastError;
+  else if(!s.lastCycleAt)status.textContent='Credentials found. Waiting for the first completed scan batch…';
+  else status.textContent='Connected to Alpaca ('+s.feed.toUpperCase()+'). Last batch: '+new Date(s.lastCycleAt).toLocaleTimeString()+'. Scanning '+s.lastBatchSymbols+' symbols in the latest batch; estimated full rotation '+Math.ceil(s.estimatedFullRotationMinutes||0)+' minutes.';
+  const rows=document.getElementById('market-signal-rows');
+  rows.innerHTML=items.length?items.slice(0,100).map(x=>{
+   const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
+   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>
+</body></html>
++Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
+  document.getElementById('most-active-list').innerHTML=(s.shortlist?.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
+  document.getElementById('market-movers-list').innerHTML=(s.shortlist?.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
+ }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
+}
+function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+refreshMarketScanner();setInterval(refreshMarketScanner,30000);
 </script>
 </body></html>
