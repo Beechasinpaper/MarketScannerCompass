@@ -54,7 +54,7 @@ async function refreshShortlists() {
   if (move.status === 'fulfilled') movers = [...(move.value.gainers || []), ...(move.value.losers || [])].map(x => x.symbol).filter(Boolean);
 }
 async function fetchBars(batch) {
-  const start = new Date(Date.now() - 260 * 60000).toISOString();
+  const start = new Date(Date.now() - 400 * 60000).toISOString();
   let token = '';
   const all = {};
   do {
