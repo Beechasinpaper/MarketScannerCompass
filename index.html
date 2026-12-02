@@ -77,7 +77,7 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 </section>
 
 <section class="panel" id="market-scanner">
-<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><span class="pill" id="market-state">CONNECTING</span></div>
+<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><div class="row"><button type="button" id="enable-market-notifications" onclick="enableMarketNotifications()">Enable browser alerts</button><span class="pill" id="market-state">CONNECTING</span></div></div>
 <div class="market-grid">
  <div class="market-metric"><span class="muted">Active US stocks</span><strong id="universe-count">—</strong></div>
  <div class="market-metric"><span class="muted">Full-universe rotation</span><strong id="rotation-time">—</strong></div>
@@ -103,7 +103,16 @@ function renderChart(){
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));renderChart()}
 renderChart();
 
-async function refreshMarketScanner(){
+
+let marketFirstLoad=true;
+const seenMarketAlerts=new Set();
+async function enableMarketNotifications(){
+ if(!('Notification' in window)){alert('This browser does not support desktop notifications.');return;}
+ const permission=await Notification.requestPermission();
+ const b=document.getElementById('enable-market-notifications');
+ b.textContent=permission==='granted'?'Browser alerts enabled':'Browser alerts not enabled';
+}
+\nasync function refreshMarketScanner(){
  try{
   const [sr,rr]=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
   if(!sr.ok||!rr.ok)throw new Error('Scanner API unavailable');
@@ -118,6 +127,31 @@ async function refreshMarketScanner(){
   else if(s.lastError)status.textContent='Scanner issue: '+s.lastError;
   else if(!s.lastCycleAt)status.textContent='Credentials found. Waiting for the first completed scan batch…';
   else status.textContent='Connected to Alpaca ('+s.feed.toUpperCase()+'). Last batch: '+new Date(s.lastCycleAt).toLocaleTimeString()+'. Scanning '+s.lastBatchSymbols+' symbols in the latest batch; estimated full rotation '+Math.ceil(s.estimatedFullRotationMinutes||0)+' minutes.';
+  items.forEach(x=>{
+   const key=[x.symbol,x.type,x.timeframe,x.receivedAt].join(':');
+   if(!seenMarketAlerts.has(key)){
+    if(!marketFirstLoad && 'Notification' in window && Notification.permission==='granted'){
+     try{new Notification('Compass: '+(x.label||x.type)+' — '+x.symbol,{body:x.timeframe+'m · 
+  rows.innerHTML=items.length?items.slice(0,100).map(x=>{
+   const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
+   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>
+</body></html>
++Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
+  document.getElementById('most-active-list').innerHTML=(s.shortlist?.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
+  document.getElementById('market-movers-list').innerHTML=(s.shortlist?.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
+ }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
+}
+function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+refreshMarketScanner();setInterval(refreshMarketScanner,30000);
+</script>
+</body></html>
++Number(x.price).toFixed(2)+' · score '+x.score+'/100'});}catch(_){}
+    }
+    seenMarketAlerts.add(key);
+   }
+  });
+  marketFirstLoad=false;
   const rows=document.getElementById('market-signal-rows');
   rows.innerHTML=items.length?items.slice(0,100).map(x=>{
    const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
