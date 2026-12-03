@@ -53,11 +53,13 @@ const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && url.pathname === '/api/market/top20') return send(res,200,{opportunities:marketScanner.getTopOpportunities(20),updatedAt:new Date().toISOString(),alertOnly:true});
   if (req.method === 'GET' && url.pathname === '/api/signals') {
     const now = Date.now();
+    const ticker = String(url.searchParams.get('symbol') || 'SLGL').trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker)) return send(res,400,{error:'Invalid stock symbol.'});
     const signals = {};
     for (const [key,value] of latest.entries()) {
-      if (now - value.receivedAt <= 30*60*1000) signals[key] = value;
+      if (value.ticker === ticker && now - value.receivedAt <= 30*60*1000) signals[key] = value;
     }
-    return send(res,200,{ticker:'SLGL',signals,updatedAt:new Date().toISOString(),webhookConfigured:Boolean(WEBHOOK_SECRET)});
+    return send(res,200,{ticker,signals,updatedAt:new Date().toISOString(),webhookConfigured:Boolean(WEBHOOK_SECRET)});
   }
   if (req.method === 'POST' && url.pathname === '/api/webhook') {
     if (!WEBHOOK_SECRET) return send(res,503,{error:'Receiver secret is not configured on the hosting service.'});
@@ -67,10 +69,10 @@ const server = http.createServer(async (req,res) => {
       const timeframe = String(payload.timeframe || '');
       const signal = String(payload.signal || '').toUpperCase();
       const ticker = String(payload.ticker || 'SLGL').toUpperCase();
-      if (ticker !== 'SLGL' || !timeframes.has(timeframe) || !signalTypes.has(signal)) {
-        return send(res,400,{error:'Expected ticker SLGL, timeframe 1/2/3/5/10/15, and signal EARLY_DIP/BUY/EXIT.'});
+      if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker) || !timeframes.has(timeframe) || !signalTypes.has(signal)) {
+        return send(res,400,{error:'Expected a valid ticker, timeframe 1/2/3/5/10/15, and signal EARLY_DIP/BUY/EXIT.'});
       }
-      const key = timeframe + ':' + signal;
+      const key = ticker + ':' + timeframe + ':' + signal;
       const item = {ticker,timeframe,signal,price:payload.price == null ? null : String(payload.price),receivedAt:Date.now(),receivedAtText:new Date().toISOString()};
       latest.set(key,item);
       return send(res,200,{ok:true,received:item});
