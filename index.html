@@ -102,7 +102,7 @@ let slglBars=[];
 function initSlglChart(){
  const box=document.getElementById('tv_chart');
  if(!window.LightweightCharts){document.getElementById('slgl-chart-status').textContent='Chart library did not load. Refresh the page to retry.';return;}
- slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:4,rightOffset:0,minBarSpacing:2,fixLeftEdge:true,fixRightEdge:true}});
  slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
  slglVolumeSeries=slglChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.82,bottom:0}});
  slglChart.timeScale().fitContent();
