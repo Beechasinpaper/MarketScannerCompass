@@ -111,6 +111,23 @@ a{color:var(--green)}
 </tbody></table></div>
 <div class="feed-note" id="feed-status"><b>Waiting for first alert.</b> This dashboard updates when TradingView sends a webhook. Signals are alert-only; no trades are placed.</div>
 </section>
+<section class="panel" id="market-scanner">
+<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><div class="row"><button type="button" id="enable-market-notifications" onclick="enableMarketNotifications()">Enable browser alerts</button><span class="pill" id="market-state">CONNECTING</span></div></div>
+<div class="market-grid">
+ <div class="market-metric"><span class="muted">Active US stocks</span><strong id="universe-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Full-universe rotation</span><strong id="rotation-time">—</strong></div>
+ <div class="market-metric"><span class="muted">Symbols in last batch</span><strong id="batch-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Live scanner alerts</span><strong id="market-alert-count">0</strong></div>
+</div>
+<div class="feed-note" id="market-feed-status">Checking Alpaca connection. Add your Alpaca credentials to Railway to start scanning.</div>
+<h3>Market signals</h3>
+<div class="market-table-wrap"><table class="market-table"><thead><tr><th>STOCK</th><th>SIGNAL</th><th>TIMEFRAME</th><th>PRICE</th><th>MOVE (5 bars)</th><th>VOL RATIO</th><th>RSI</th><th>SCORE</th></tr></thead><tbody id="market-signal-rows"><tr><td colspan="8" class="muted">Waiting for scanner data…</td></tr></tbody></table></div>
+<div class="market-columns" style="margin-top:16px">
+ <div><b>High-volume shortlist</b><ol class="market-list" id="most-active-list"><li>Waiting for Alpaca data…</li></ol></div>
+ <div><b>Market movers shortlist</b><ol class="market-list" id="market-movers-list"><li>Waiting for Alpaca data…</li></ol></div>
+</div>
+<p class="muted" style="margin-top:14px">Signals are technical screening alerts, not predictions or guarantees. The scanner rotates through the active US-equity universe in batches; the rotation estimate shows how long a complete pass takes. Feed coverage depends on your Alpaca subscription. No orders are ever submitted.</p>
+</section>
 <section class="panel">
 <h2>Dip-to-reversal signal plan</h2>
 <div class="signal"><b>1. EARLY DIP WATCH</b><p class="muted">Early heads-up when RSI is at or below the oversold threshold (default 35), starts turning up, and price stops closing lower. This is a watch alert, not a buy signal.</p></div>
@@ -133,23 +150,7 @@ a{color:var(--green)}
 <p class="warning">The webhook receiver is now included, but it only displays alerts after a compatible alert source sends them. The website does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
 
-<section class="panel" id="market-scanner">
-<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><div class="row"><button type="button" id="enable-market-notifications" onclick="enableMarketNotifications()">Enable browser alerts</button><span class="pill" id="market-state">CONNECTING</span></div></div>
-<div class="market-grid">
- <div class="market-metric"><span class="muted">Active US stocks</span><strong id="universe-count">—</strong></div>
- <div class="market-metric"><span class="muted">Full-universe rotation</span><strong id="rotation-time">—</strong></div>
- <div class="market-metric"><span class="muted">Symbols in last batch</span><strong id="batch-count">—</strong></div>
- <div class="market-metric"><span class="muted">Live scanner alerts</span><strong id="market-alert-count">0</strong></div>
-</div>
-<div class="feed-note" id="market-feed-status">Checking Alpaca connection. Add your Alpaca credentials to Railway to start scanning.</div>
-<h3>Market signals</h3>
-<div class="market-table-wrap"><table class="market-table"><thead><tr><th>STOCK</th><th>SIGNAL</th><th>TIMEFRAME</th><th>PRICE</th><th>MOVE (5 bars)</th><th>VOL RATIO</th><th>RSI</th><th>SCORE</th></tr></thead><tbody id="market-signal-rows"><tr><td colspan="8" class="muted">Waiting for scanner data…</td></tr></tbody></table></div>
-<div class="market-columns" style="margin-top:16px">
- <div><b>High-volume shortlist</b><ol class="market-list" id="most-active-list"><li>Waiting for Alpaca data…</li></ol></div>
- <div><b>Market movers shortlist</b><ol class="market-list" id="market-movers-list"><li>Waiting for Alpaca data…</li></ol></div>
-</div>
-<p class="muted" style="margin-top:14px">Signals are technical screening alerts, not predictions or guarantees. The scanner rotates through the active US-equity universe in batches; the rotation estimate shows how long a complete pass takes. Feed coverage depends on your Alpaca subscription. No orders are ever submitted.</p>
-</section>
+
 </main>
 <script>
 let tvInterval='1';
