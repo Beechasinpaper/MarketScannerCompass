@@ -9,6 +9,7 @@ const INTERVAL_MS = Math.max(30000, Number(process.env.SCANNER_INTERVAL_MS || 60
 const TIMEFRAMES = [1, 2, 3, 5, 10, 15];
 const EXCHANGES = new Set(['NYSE', 'NASDAQ', 'AMEX', 'ARCA', 'NYSEARCA', 'BATS']);
 const SIGNALS = new Map();
+const OPPORTUNITIES = new Map();
 const emitted = new Map();
 let symbols = [];
 let cursor = 0;
@@ -153,6 +154,9 @@ async function scanBatch() {
     for(const timeframe of TIMEFRAMES){
       const result=analyze(symbol,rows,timeframe);
       if(!result)continue;
+      const candidate={...result, receivedAt:new Date().toISOString()};
+      const previous=OPPORTUNITIES.get(symbol);
+      if(!previous || candidate.score>previous.score || (candidate.score===previous.score && candidate.signals.includes('BUY') && !previous.signals.includes('BUY'))) OPPORTUNITIES.set(symbol,candidate);
       for(const signal of result.signals){
         const item={...result,type:signal.type,label:signal.label};
         if(storeSignal(item))alerts++;
@@ -162,6 +166,7 @@ async function scanBatch() {
   lastBatchCount=scanned; batchesScanned++; lastCycleAt=new Date().toISOString(); lastError=null;
   const cutoff=Date.now()-24*60*60*1000;
   for(const [key,value] of SIGNALS) if(Date.parse(value.receivedAt)<cutoff) SIGNALS.delete(key);
+  for(const [key,value] of OPPORTUNITIES) if(Date.parse(value.receivedAt)<Date.now()-2*60*60*1000) OPPORTUNITIES.delete(key);
   for(const [key,value] of emitted) if(value<cutoff) emitted.delete(key);
   return {symbolsInUniverse:symbols.length,batchSize:batch.length,symbolsWithBars:scanned,newAlerts:alerts};
 }
@@ -185,6 +190,12 @@ function status() {
 function getSignals() {
   return [...SIGNALS.values()].sort((a,b)=>b.score-a.score || Date.parse(b.receivedAt)-Date.parse(a.receivedAt));
 }
+function getTopOpportunities(limit=20) {
+  return [...OPPORTUNITIES.values()]
+    .map(x=>({...x, signal:x.signals.includes('BUY')?'BUY':(x.signals.length?'WATCH':(x.score>=55?'WATCH':'BUILDING'))}))
+    .sort((a,b)=>b.score-a.score || Number(b.signal==='BUY')-Number(a.signal==='BUY') || Date.parse(b.receivedAt)-Date.parse(a.receivedAt))
+    .slice(0,Math.max(1,Math.min(20,Number(limit)||20)));
+}
 async function tick() {
   if(running || process.env.SCANNER_ENABLED==='false' || !configured()) return;
   running=true;
@@ -199,4 +210,4 @@ function start() {
   const refresh=setInterval(()=>refreshUniverse().catch(e=>{lastError=e.message;}),6*60*60*1000);
   if(typeof refresh.unref==='function')refresh.unref();
 }
-module.exports={start,status,getSignals,scanBatch};
+module.exports={start,status,getSignals,getTopOpportunities,scanBatch};
