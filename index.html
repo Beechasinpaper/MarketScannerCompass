@@ -79,10 +79,29 @@ pre{border:1px solid #2d3c30!important;color:#c9e8b6}
 .warning{border-left-color:var(--gold);color:#dfcfaa}
 a{color:var(--green)}
 @media(max-width:700px){header{padding:24px 18px}main{padding:16px 12px 40px}.panel{padding:17px 13px;border-radius:11px}.chart{height:430px}.market-table th,.market-table td,.top20-table th,.top20-table td{padding:11px 9px}}
+
+.market-clock-panel{background:linear-gradient(115deg,rgba(25,42,24,.98),rgba(10,17,12,.98));border-color:rgba(165,240,75,.35)}
+.clock-topline,.clock-main{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.clock-kicker,.clock-label{font-size:10px;font-weight:900;letter-spacing:.16em;color:#a8c49a;text-transform:uppercase}
+.clock-status{padding:7px 11px;border:1px solid #526c42;border-radius:4px;color:#d2f3b0;font-size:10px;font-weight:900;letter-spacing:.12em}
+.clock-status.closed{border-color:#7b6338;color:#e7c98e}
+.clock-main{margin-top:18px}
+.clock-count{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(42px,8vw,68px);font-weight:900;line-height:1.05;letter-spacing:.04em;color:var(--green);font-variant-numeric:tabular-nums}
+.clock-detail{font-size:12px;color:var(--muted);margin-top:6px}
+.clock-side{min-width:180px;padding:13px 16px;border-left:1px solid rgba(165,240,75,.22)}
+.clock-side strong{display:block;font-family:'Barlow Condensed',Impact,sans-serif;font-size:24px;color:#f2f6ef;margin:5px 0}
+.clock-side span{font-size:12px;color:var(--muted)}
+@media(max-width:600px){.clock-side{border-left:0;border-top:1px solid rgba(165,240,75,.22);padding:12px 0 0;width:100%}}
+
 </style></head>
 <body>
 <header><h1>SLGL Compass</h1><p>Market intelligence · momentum scans · alert-only trading desk</p></header>
 <main>
+<section class="panel market-clock-panel" id="market-countdown">
+<div class="clock-topline"><div><span class="clock-kicker">NYSE · NASDAQ · REGULAR SESSION</span><h2 style="margin:5px 0 0">MARKET COUNTDOWN</h2></div><span class="clock-status" id="market-clock-status">CONNECTING</span></div>
+<div class="clock-main"><div><div class="clock-label" id="market-clock-label">CHECKING MARKET HOURS</div><div class="clock-count" id="market-clock-count">--:--:--</div><div class="clock-detail" id="market-clock-detail">Syncing with Alpaca market calendar…</div></div><div class="clock-side"><div class="clock-label">NEXT MARKET EVENT</div><strong id="market-clock-next">—</strong><span id="market-clock-next-time">—</span></div></div>
+</section>
+
 <section class="panel" id="top20-opportunities">
 <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">TOP 20 STOCKS TO WATCH</h2><p class="muted">Ranked by Compass technical score · strongest current setups first</p></div><span class="pill" id="top20-updated">WAITING FOR SCANS</span></div>
 <div class="feed-note" id="top20-status">Building the watchlist as the market scanner completes batches. BUY means the scanner's technical conditions matched; WATCH means a setup is developing.</div>
@@ -153,6 +172,48 @@ a{color:var(--green)}
 
 </main>
 <script>
+
+let marketClockTarget=null,marketClockIsOpen=false,marketClockData=null;
+function formatCountdown(ms){
+ const total=Math.max(0,Math.floor(ms/1000));
+ const days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+ const pad=n=>String(n).padStart(2,'0');
+ return (days?days+'d ':'')+pad(hours)+':'+pad(minutes)+':'+pad(seconds);
+}
+function paintMarketClock(){
+ if(!marketClockTarget)return;
+ const remaining=new Date(marketClockTarget).getTime()-Date.now();
+ document.getElementById('market-clock-count').textContent=formatCountdown(remaining);
+}
+async function refreshMarketClock(){
+ const status=document.getElementById('market-clock-status');
+ try{
+  const response=await fetch('/api/market/clock',{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Market clock unavailable');
+  marketClockData=data;marketClockIsOpen=Boolean(data.is_open);
+  marketClockTarget=marketClockIsOpen?data.next_close:data.next_open;
+  const targetDate=new Date(marketClockTarget);
+  status.textContent=marketClockIsOpen?'MARKET OPEN':'MARKET CLOSED';
+  status.className='clock-status'+(marketClockIsOpen?'':' closed');
+  document.getElementById('market-clock-label').textContent=marketClockIsOpen?'TIME LEFT TO TRADE':'MARKET OPENS IN';
+  document.getElementById('market-clock-detail').textContent=marketClockIsOpen?'Countdown to today’s regular-session close.':'Countdown to the next regular-session opening bell.';
+  document.getElementById('market-clock-next').textContent=marketClockIsOpen?'CLOSING BELL':'MARKET OPENS';
+  document.getElementById('market-clock-next-time').textContent=targetDate.toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  paintMarketClock();
+ }catch(error){
+  status.textContent='CLOCK UNAVAILABLE';status.className='clock-status closed';
+  document.getElementById('market-clock-label').textContent='MARKET HOURS NOT LOADED';
+  document.getElementById('market-clock-count').textContent='--:--:--';
+  document.getElementById('market-clock-detail').textContent=error.message;
+  document.getElementById('market-clock-next').textContent='—';
+  document.getElementById('market-clock-next-time').textContent='Check Alpaca credentials and connection.';
+ }
+}
+setInterval(paintMarketClock,1000);
+refreshMarketClock();
+setInterval(refreshMarketClock,60000);
+
 let tvInterval='1';
 let selectedChartSymbol='SLGL';
 let slglChart=null, slglCandleSeries=null, slglVolumeSeries=null;
