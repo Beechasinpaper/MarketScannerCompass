@@ -211,10 +211,20 @@ function getSignals() {
   return [...SIGNALS.values()].sort((a,b)=>b.score-a.score || Date.parse(b.receivedAt)-Date.parse(a.receivedAt));
 }
 function getTopOpportunities(limit=20) {
-  return [...OPPORTUNITIES.values()]
-    .map(x=>({...x, signal:x.signals.some(signal=>signal.type==='BUY')?'BUY':(x.signals.length?'WATCH':(x.score>=55?'WATCH':'BUILDING'))}))
-    .sort((a,b)=>b.score-a.score || Number(b.signal==='BUY')-Number(a.signal==='BUY') || Date.parse(b.receivedAt)-Date.parse(a.receivedAt))
-    .slice(0,Math.max(1,Math.min(20,Number(limit)||20)));
+  const max=Math.max(1,Math.min(20,Number(limit)||20));
+  const ranked=[...OPPORTUNITIES.values()]
+    .map(x=>({...x,signal:x.signals.some(signal=>signal.type==='BUY')?'BUY':(x.signals.length?'WATCH':(x.score>=55?'WATCH':'BUILDING')),source:'TECHNICAL SCAN'}))
+    .sort((a,b)=>b.score-a.score || Number(b.signal==='BUY')-Number(a.signal==='BUY') || Date.parse(b.receivedAt)-Date.parse(a.receivedAt));
+  const included=new Set(ranked.map(x=>x.symbol));
+  // Fill the remaining slots from Alpaca's live screener lists while technical
+  // bars are still being collected. These are WATCHLIST seeds, never BUY signals.
+  for(const symbol of [...mostActive,...movers]){
+    if(ranked.length>=max)break;
+    if(!symbol || included.has(symbol))continue;
+    included.add(symbol);
+    ranked.push({symbol,timeframe:null,price:null,change5:null,volumeRatio:null,rsi:null,score:null,signals:[],signal:'WATCH',source:'ALPACA WATCHLIST',receivedAt:new Date().toISOString()});
+  }
+  return ranked.slice(0,max);
 }
 async function tick() {
   if(running || process.env.SCANNER_ENABLED==='false' || !configured()) return;
