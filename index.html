@@ -29,10 +29,17 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 .market-tag.early,.market-tag.surge{background:#59451b;color:#ffd783}
 .market-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .market-list{margin:8px 0 0;padding-left:20px;color:#c9d5e5;line-height:1.8}
+.top20-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.top20-table th,.top20-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}.top20-table th{color:#a9bdd8}.top20-rank{color:#8abaff;font-weight:800}.top20-score{font-weight:800}.top20-state{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;font-size:11px;font-weight:750}.top20-state.buy{background:#174d35;color:#a7f3c5}.top20-state.watch{background:#59451b;color:#ffd783}.top20-state.building{background:#26364b;color:#bdcce0}
 </style></head>
 <body>
 <header><h1>Compass Market Scanner</h1><p>Market-wide US stock discovery + SLGL multi-timeframe alerts · alert-only, no automatic orders</p></header>
 <main>
+<section class="panel" id="top20-opportunities">
+<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">TOP 20 STOCKS TO WATCH</h2><p class="muted">Ranked by Compass technical score · strongest current setups first</p></div><span class="pill" id="top20-updated">WAITING FOR SCANS</span></div>
+<div class="feed-note" id="top20-status">Building the watchlist as the market scanner completes batches. BUY means the scanner's technical conditions matched; WATCH means a setup is developing.</div>
+<div class="market-table-wrap"><table class="top20-table"><thead><tr><th>#</th><th>STOCK</th><th>STATUS</th><th>PRICE</th><th>5-BAR MOVE</th><th>VOL RATIO</th><th>RSI</th><th>TIMEFRAME</th><th>COMPASS SCORE</th></tr></thead><tbody id="top20-rows"><tr><td colspan="9" class="muted">Waiting for the first completed scan batches…</td></tr></tbody></table></div>
+<p class="muted" style="margin-top:12px">Scores rank technical conditions in the scanner's latest available data. They are not probabilities, guaranteed buy recommendations, or a substitute for checking the chart and liquidity. No orders are placed.</p>
+</section>
 <section class="panel">
 <div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
 <h2>Price chart</h2>
@@ -185,5 +192,26 @@ async function refreshMarketScanner(){
 }
 refreshMarketScanner();
 setInterval(refreshMarketScanner,30000);
+async function refreshTop20(){
+ try{
+  const response=await fetch('/api/market/top20',{cache:'no-store'});
+  if(!response.ok)throw new Error('Top 20 API unavailable');
+  const data=await response.json(),items=data.opportunities||[];
+  const rows=document.getElementById('top20-rows');
+  document.getElementById('top20-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  document.getElementById('top20-status').textContent=items.length
+   ? 'Showing '+items.length+' highest-ranked symbols currently evaluated by the rotating scanner. The list refreshes as new batches are processed.'
+   : 'No ranked candidates yet. The scanner needs Alpaca credentials and completed scan batches; the market may also be closed.';
+  rows.innerHTML=items.length?items.map((x,i)=>{
+   const state=String(x.signal||'WATCH').toLowerCase();
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span></td><td>
+</script>
+</body></html>
++Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+x.timeframe+'m</td><td class="top20-score">'+x.score+'/100</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for completed scan batches.</td></tr>';
+ }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
+}
+refreshTop20();
+setInterval(refreshTop20,30000);
 </script>
 </body></html>
