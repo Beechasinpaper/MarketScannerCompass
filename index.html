@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SLGL Compass</title>
+<title>Market Scanner Compass</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8eef8;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -95,7 +95,7 @@ a{color:var(--green)}
 
 </style></head>
 <body>
-<header><h1>SLGL Compass</h1><p>Market intelligence · momentum scans · alert-only trading desk</p></header>
+<header><h1>Market Scanner Compass</h1><p>Market intelligence · momentum scans · alert-only trading desk</p></header>
 <main>
 <section class="panel market-clock-panel" id="market-countdown">
 <div class="clock-topline"><div><span class="clock-kicker">NYSE · NASDAQ · REGULAR SESSION</span><h2 style="margin:5px 0 0">MARKET COUNTDOWN</h2></div><span class="clock-status" id="market-clock-status">CONNECTING</span></div>
@@ -118,7 +118,7 @@ a{color:var(--green)}
 <section class="panel" id="signal-dashboard">
 <div class="row" style="justify-content:space-between"><h2 style="margin:0">Multi-timeframe signal dashboard</h2><span class="pill">6 scans · 1m–15m</span></div>
 <p class="muted">Live scanner signals and TradingView alerts for the stock selected on the chart. Select any ticker to switch this dashboard.</p>
-<div class="table-wrap"><table class="scan-table" aria-label="SLGL Compass signal dashboard">
+<div class="table-wrap"><table class="scan-table" aria-label="Market Scanner Compass signal dashboard">
 <thead><tr><th>SCAN</th><th>EARLY SETUP</th><th>BUY</th><th>EXIT WATCH</th></tr></thead>
 <tbody>
 <tr data-dashboard-timeframe="1"><td><b>1 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
@@ -255,7 +255,7 @@ async function loadSlglChart(){
   const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
   const endIndex=slglBars.length;
   slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
-  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+(selectedChartSymbol==='SLGL'?' and '+markers.length+' recent SLGL Compass signal markers.':' . SLGL webhook markers are hidden for other stocks.');
+  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+(selectedChartSymbol==='SLGL'?' and '+markers.length+' recent Market Scanner Compass signal markers.':' . SLGL webhook markers are hidden for other stocks.');
  }catch(error){status.textContent='SLGL chart: '+error.message;}
 }
 initSlglChart();
