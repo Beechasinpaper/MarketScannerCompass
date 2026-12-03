@@ -30,21 +30,23 @@ const server = http.createServer(async (req,res) => {
   if (req.method === 'GET' && url.pathname === '/api/market/status') return send(res,200,marketScanner.status());
   if (req.method === 'GET' && url.pathname === '/api/chart/bars') {
     const timeframe = String(url.searchParams.get('timeframe') || '1');
+    const ticker = String(url.searchParams.get('symbol') || 'SLGL').trim().toUpperCase();
     if (!timeframes.has(timeframe)) return send(res,400,{error:'Unsupported timeframe.'});
+    if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker)) return send(res,400,{error:'Invalid stock symbol.'});
     if (!process.env.APCA_API_KEY_ID || !process.env.APCA_API_SECRET_KEY) return send(res,503,{error:'Alpaca market-data credentials are not configured.'});
     try {
       const start = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
       const params = new URLSearchParams({timeframe:timeframe+'Min',start,limit:'1000',feed:process.env.ALPACA_DATA_FEED || 'iex',adjustment:'raw',sort:'asc'});
-      const response = await fetch('https://data.alpaca.markets/v2/stocks/SLGL/bars?'+params.toString(), {
+      const response = await fetch('https://data.alpaca.markets/v2/stocks/'+encodeURIComponent(ticker)+'/bars?'+params.toString(), {
         headers:{'APCA-API-KEY-ID':process.env.APCA_API_KEY_ID,'APCA-API-SECRET-KEY':process.env.APCA_API_SECRET_KEY},
         signal:AbortSignal.timeout(20000)
       });
       if(!response.ok) return send(res,response.status,{error:'Alpaca chart data request failed: '+(await response.text()).slice(0,240)});
       const data=await response.json();
       const bars=(data.bars || []).map(b=>({time:Math.floor(new Date(b.t).getTime()/1000),open:b.o,high:b.h,low:b.l,close:b.c,volume:b.v || 0}));
-      return send(res,200,{ticker:'SLGL',timeframe,bars,feed:process.env.ALPACA_DATA_FEED || 'iex',updatedAt:new Date().toISOString()});
+      return send(res,200,{ticker,timeframe,bars,feed:process.env.ALPACA_DATA_FEED || 'iex',updatedAt:new Date().toISOString()});
     } catch(error) {
-      return send(res,502,{error:'Could not load SLGL chart data: '+error.message});
+      return send(res,502,{error:'Could not load '+ticker+' chart data: '+error.message});
     }
   }
   if (req.method === 'GET' && url.pathname === '/api/market/signals') return send(res,200,{signals:marketScanner.getSignals(),status:marketScanner.status(),updatedAt:new Date().toISOString()});
