@@ -29,7 +29,7 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 .market-tag.early,.market-tag.surge{background:#59451b;color:#ffd783}
 .market-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .market-list{margin:8px 0 0;padding-left:20px;color:#c9d5e5;line-height:1.8}
-.top20-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.top20-table th,.top20-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}.top20-table th{color:#a9bdd8}.top20-rank{color:#8abaff;font-weight:800}.top20-score{font-weight:800}.top20-state{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;font-size:11px;font-weight:750}.top20-state.buy{background:#174d35;color:#a7f3c5}.top20-state.watch{background:#59451b;color:#ffd783}.top20-state.building{background:#26364b;color:#bdcce0}
+.top20-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.top20-table th,.top20-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}.top20-table th{color:#a9bdd8}.top20-rank{color:#8abaff;font-weight:800}.top20-score{font-weight:800}.top20-state{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;font-size:11px;font-weight:750}.top20-state.buy{background:#174d35;color:#a7f3c5}.top20-state.watch{background:#59451b;color:#ffd783}.top20-state.building{background:#26364b;color:#bdcce0}.top20-stock{border:0;background:transparent;color:#8abaff;padding:4px 2px;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.top20-stock:hover{color:#fff}
 </style></head>
 <body>
 <header><h1>Compass Market Scanner</h1><p>Market-wide US stock discovery + SLGL multi-timeframe alerts · alert-only, no automatic orders</p></header>
@@ -41,7 +41,7 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <p class="muted" style="margin-top:12px">Scores rank technical conditions in the scanner's latest available data. They are not probabilities, guaranteed buy recommendations, or a substitute for checking the chart and liquidity. No orders are placed.</p>
 </section>
 <section class="panel">
-<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
+<div class="row"><span class="pill">CHART: <b id="selected-chart-symbol">SLGL</b></span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
 <h2>Price chart</h2>
 <div class="row" style="margin-bottom:12px"><button class="active" data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
 <div class="chart" id="tv_chart"></div>
@@ -104,6 +104,7 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 </main>
 <script>
 let tvInterval='1';
+let selectedChartSymbol='SLGL';
 let slglChart=null, slglCandleSeries=null, slglVolumeSeries=null;
 let slglBars=[];
 function initSlglChart(){
@@ -116,15 +117,16 @@ function initSlglChart(){
  if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
 }
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));loadSlglChart();}
+function selectChartStock(symbol){const clean=String(symbol||'').toUpperCase();if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(clean))return;selectedChartSymbol=clean;document.getElementById('selected-chart-symbol').textContent=clean;loadSlglChart();document.getElementById('tv_chart').scrollIntoView({behavior:'smooth',block:'center'});}
 async function loadSlglChart(){
  const status=document.getElementById('slgl-chart-status');
  try{
   if(!slglChart)initSlglChart();
   if(!slglCandleSeries)return;
-  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals',{cache:'no-store'})]);
+  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?symbol='+encodeURIComponent(selectedChartSymbol)+'&timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals',{cache:'no-store'})]);
   const barData=await barResponse.json();
   if(!barResponse.ok)throw new Error(barData.error||'Chart data unavailable');
-  const signalData=signalResponse.ok?await signalResponse.json():{signals:{}};
+  const signalData=selectedChartSymbol==='SLGL'&&signalResponse.ok?await signalResponse.json():{signals:{}};
   slglBars=barData.bars||[];
   slglCandleSeries.setData(slglBars);
   slglVolumeSeries.setData(slglBars.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(34,197,94,0.35)':'rgba(239,68,68,0.35)'})));
@@ -142,7 +144,7 @@ async function loadSlglChart(){
   const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
   const endIndex=slglBars.length;
   slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
-  status.textContent='SLGL chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles and '+markers.length+' recent Compass signal markers. Markers appear after TradingView webhooks reach this website.';
+  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+(selectedChartSymbol==='SLGL'?' and '+markers.length+' recent SLGL Compass signal markers.':' . SLGL webhook markers are hidden for other stocks.');
  }catch(error){status.textContent='SLGL chart: '+error.message;}
 }
 initSlglChart();
@@ -184,7 +186,7 @@ async function refreshMarketScanner(){
   const rows=document.getElementById('market-signal-rows');
   rows.innerHTML=items.length?items.slice(0,100).map(x=>{
    const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
-   return '<tr><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>$'+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
+   return '<tr><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>$'+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
   }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
   document.getElementById('most-active-list').innerHTML=(s.shortlist&&s.shortlist.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
   document.getElementById('market-movers-list').innerHTML=(s.shortlist&&s.shortlist.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
