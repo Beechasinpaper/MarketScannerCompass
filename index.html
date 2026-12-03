@@ -188,8 +188,8 @@ async function refreshMarketScanner(){
    const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
    return '<tr><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>$'+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
   }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
-  document.getElementById('most-active-list').innerHTML=(s.shortlist&&s.shortlist.mostActive||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No shortlist data yet</li>';
-  document.getElementById('market-movers-list').innerHTML=(s.shortlist&&s.shortlist.movers||[]).slice(0,20).map(x=>'<li>'+escapeMarket(x)+'</li>').join('')||'<li>No movers data yet</li>';
+  document.getElementById('most-active-list').innerHTML=(s.shortlist&&s.shortlist.mostActive||[]).slice(0,20).map(x=>'<li><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x)+'</button></li>').join('')||'<li>No shortlist data yet</li>';
+  document.getElementById('market-movers-list').innerHTML=(s.shortlist&&s.shortlist.movers||[]).slice(0,20).map(x=>'<li><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x)+'</button></li>').join('')||'<li>No movers data yet</li>';
  }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
 }
 refreshMarketScanner();
