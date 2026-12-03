@@ -2,7 +2,7 @@
 // Rotates through the full active US-equity universe in bounded batches.
 // One-minute bars are aggregated into 1/2/3/5/10/15-minute signals.
 const API = 'https://data.alpaca.markets';
-const TRADING_API = 'https://api.alpaca.markets';
+const TRADING_API = 'https://paper-api.alpaca.markets';
 const FEED = process.env.ALPACA_DATA_FEED || 'iex';
 const BATCH_SIZE = Math.max(20, Math.min(100, Number(process.env.SCANNER_BATCH_SIZE || 80)));
 const INTERVAL_MS = Math.max(30000, Number(process.env.SCANNER_INTERVAL_MS || 60000));
