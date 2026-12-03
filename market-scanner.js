@@ -156,7 +156,9 @@ async function scanBatch() {
       if(!result)continue;
       const candidate={...result, receivedAt:new Date().toISOString()};
       const previous=OPPORTUNITIES.get(symbol);
-      if(!previous || candidate.score>previous.score || (candidate.score===previous.score && candidate.signals.includes('BUY') && !previous.signals.includes('BUY'))) OPPORTUNITIES.set(symbol,candidate);
+      const candidateIsBuy=result.signals.some(signal=>signal.type==='BUY');
+      const previousIsBuy=previous && previous.signals.some(signal=>signal.type==='BUY');
+      if(!previous || candidate.score>=previous.score || (candidateIsBuy && !previousIsBuy)) OPPORTUNITIES.set(symbol,candidate);
       for(const signal of result.signals){
         const item={...result,type:signal.type,label:signal.label};
         if(storeSignal(item))alerts++;
@@ -192,7 +194,7 @@ function getSignals() {
 }
 function getTopOpportunities(limit=20) {
   return [...OPPORTUNITIES.values()]
-    .map(x=>({...x, signal:x.signals.includes('BUY')?'BUY':(x.signals.length?'WATCH':(x.score>=55?'WATCH':'BUILDING'))}))
+    .map(x=>({...x, signal:x.signals.some(signal=>signal.type==='BUY')?'BUY':(x.signals.length?'WATCH':(x.score>=55?'WATCH':'BUILDING'))}))
     .sort((a,b)=>b.score-a.score || Number(b.signal==='BUY')-Number(a.signal==='BUY') || Date.parse(b.receivedAt)-Date.parse(a.receivedAt))
     .slice(0,Math.max(1,Math.min(20,Number(limit)||20)));
 }
