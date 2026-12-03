@@ -161,11 +161,11 @@ a{color:var(--green)}
 </section>
 <section class="panel"><h2>Live webhook setup</h2>
 <p class="muted">Receiver endpoint: <code>/api/webhook?token=YOUR_SECRET</code>. Set the Railway environment variable <code>WEBHOOK_SECRET</code> before sending alerts. Expected alert message JSON:</p>
-<pre style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px">{"ticker":"SLGL","timeframe":"1","signal":"BUY","price":"optional"}</pre>
+<pre style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px">{"ticker":"{{ticker}}","timeframe":"1","signal":"BUY","price":"{{close}}"}</pre>
 <p class="muted">Allowed signals: EARLY_DIP, BUY, EXIT. Allowed timeframes: 1, 2, 3, 5, 10, 15.</p>
 </section>
 <section class="panel"><h2>Connect your TradingView alerts</h2>
-<ol><li>Open TradingView and load <b>NASDAQ:SLGL</b>.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 18 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
+<ol><li>Open TradingView and load the stock you want alerts for.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 18 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
 <p class="warning">The webhook receiver is now included, but it only displays alerts after a compatible alert source sends them. The website does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
 </section>
 
@@ -234,10 +234,10 @@ async function loadSlglChart(){
  try{
   if(!slglChart)initSlglChart();
   if(!slglCandleSeries)return;
-  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?symbol='+encodeURIComponent(selectedChartSymbol)+'&timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals',{cache:'no-store'})]);
+  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?symbol='+encodeURIComponent(selectedChartSymbol)+'&timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals?symbol='+encodeURIComponent(selectedChartSymbol),{cache:'no-store'})]);
   const barData=await barResponse.json();
   if(!barResponse.ok)throw new Error(barData.error||'Chart data unavailable');
-  const signalData=selectedChartSymbol==='SLGL'&&signalResponse.ok?await signalResponse.json():{signals:{}};
+  const signalData=signalResponse.ok?await signalResponse.json():{signals:{}};
   slglBars=barData.bars||[];
   slglCandleSeries.setData(slglBars);
   slglVolumeSeries.setData(slglBars.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(34,197,94,0.35)':'rgba(239,68,68,0.35)'})));
@@ -255,7 +255,7 @@ async function loadSlglChart(){
   const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
   const endIndex=slglBars.length;
   slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
-  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+(selectedChartSymbol==='SLGL'?' and '+markers.length+' recent Market Scanner Compass signal markers.':' . SLGL webhook markers are hidden for other stocks.');
+  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+' and '+markers.length+' recent webhook signal markers.';
  }catch(error){status.textContent='SLGL chart: '+error.message;}
 }
 initSlglChart();
