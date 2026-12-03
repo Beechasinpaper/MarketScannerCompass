@@ -21,6 +21,7 @@ let lastBatchCount = 0;
 let batchesScanned = 0;
 let mostActive = [];
 let movers = [];
+let priorityCursor = 0;
 
 function headers() {
   return {
@@ -143,8 +144,25 @@ async function scanBatch() {
   if(!symbols.length) await refreshUniverse();
   if(!symbols.length) throw new Error('Alpaca returned no active US-equity symbols.');
   await refreshShortlists().catch(()=>{});
-  const batch=symbols.slice(cursor,cursor+BATCH_SIZE).concat(cursor+BATCH_SIZE>symbols.length?symbols.slice(0,(cursor+BATCH_SIZE)%symbols.length):[]);
-  cursor=(cursor+BATCH_SIZE)%symbols.length;
+  // Give Alpaca's current most-active and market-mover symbols first access
+  // to each scan batch, while reserving the remaining slots for full-universe rotation.
+  const symbolSet=new Set(symbols);
+  const priority=[...new Set([...mostActive,...movers])].filter(symbol=>symbolSet.has(symbol));
+  const prioritySlots=Math.min(priority.length,Math.max(1,Math.floor(BATCH_SIZE/2)));
+  const priorityBatch=[];
+  for(let i=0;i<prioritySlots;i++){
+    if(!priority.length)break;
+    priorityBatch.push(priority[(priorityCursor+i)%priority.length]);
+  }
+  if(priority.length)priorityCursor=(priorityCursor+prioritySlots)%priority.length;
+  const regularSlots=BATCH_SIZE-priorityBatch.length;
+  const regularBatch=[];
+  for(let i=0;i<symbols.length && regularBatch.length<regularSlots;i++){
+    const symbol=symbols[(cursor+i)%symbols.length];
+    if(!priorityBatch.includes(symbol))regularBatch.push(symbol);
+  }
+  cursor=(cursor+Math.max(1,regularBatch.length))%symbols.length;
+  const batch=[...priorityBatch,...regularBatch];
   const bars=await fetchBars(batch);
   let scanned=0, alerts=0;
   for(const symbol of batch){
