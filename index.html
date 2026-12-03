@@ -199,16 +199,19 @@ async function refreshTop20(){
   const data=await response.json(),items=data.opportunities||[];
   const rows=document.getElementById('top20-rows');
   document.getElementById('top20-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  const seeded=items.filter(x=>x.source==='ALPACA WATCHLIST').length;
   document.getElementById('top20-status').textContent=items.length
-   ? 'Showing '+items.length+' highest-ranked symbols currently evaluated by the rotating scanner. The list refreshes as new batches are processed.'
-   : 'No ranked candidates yet. The scanner needs Alpaca credentials and completed scan batches; the market may also be closed.';
+   ? 'Showing '+items.length+' opportunities. '+(seeded?seeded+' names are seeded from Alpaca Most Active/Market Movers and marked WATCHLIST until technical bars are scanned. ':'All displayed names have technical scan data. ')+'The list refreshes as new batches are processed.'
+   : 'No candidates yet. Check Alpaca credentials and scanner status; the market may also be closed.';
   rows.innerHTML=items.length?items.map((x,i)=>{
    const state=String(x.signal||'WATCH').toLowerCase();
-   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span></td><td>
-</script>
-</body></html>
-+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+x.timeframe+'m</td><td class="top20-score">'+x.score+'/100</td></tr>';
-  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for completed scan batches.</td></tr>';
+   const price=x.price==null?'—':'$'+Number(x.price).toFixed(2);
+   const move=x.change5==null?'—':Number(x.change5).toFixed(2)+'%';
+   const volume=x.volumeRatio==null?'—':Number(x.volumeRatio).toFixed(2)+'x';
+   const timeframe=x.timeframe==null?'SCANNING':x.timeframe+'m';
+   const score=x.score==null?'SCANNING':x.score+'/100';
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for Alpaca shortlist data or completed scan batches.</td></tr>';
  }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
 }
 refreshTop20();
