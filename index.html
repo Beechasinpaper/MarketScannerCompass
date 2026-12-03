@@ -112,6 +112,7 @@ a{color:var(--green)}
 <div class="row"><span class="pill">CHART: <b id="selected-chart-symbol">SLGL</b></span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
 <h2>Price chart</h2>
 <div class="row" style="margin-bottom:12px"><button class="active" data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
+<div class="row" style="margin:-2px 0 12px"><span class="muted" style="font-weight:800;letter-spacing:.08em">CANDLE STYLE</span><button class="active" id="chart-style-standard" type="button" onclick="setChartStyle('standard')">Candles</button><button id="chart-style-heikin" type="button" onclick="setChartStyle('heikin')">Heikin-Ashi</button></div>
 <div class="chart" id="tv_chart"></div>
 <p class="muted" id="slgl-chart-status">Loading SLGL market data and Compass signal markers…</p>
 </section>
@@ -215,6 +216,7 @@ refreshMarketClock();
 setInterval(refreshMarketClock,60000);
 
 let tvInterval='1';
+let chartStyle='standard';
 let selectedChartSymbol='SLGL';
 let slglChart=null, slglCandleSeries=null, slglVolumeSeries=null;
 let slglBars=[];
@@ -228,6 +230,22 @@ function initSlglChart(){
  if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
 }
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));loadSlglChart();}
+function setChartStyle(style){
+ chartStyle=style==='heikin'?'heikin':'standard';
+ document.getElementById('chart-style-standard').classList.toggle('active',chartStyle==='standard');
+ document.getElementById('chart-style-heikin').classList.toggle('active',chartStyle==='heikin');
+ loadSlglChart();
+}
+function toHeikinAshi(bars){
+ let previousOpen=null,previousClose=null;
+ return bars.map(bar=>{
+  const close=(bar.open+bar.high+bar.low+bar.close)/4;
+  const open=previousOpen===null?(bar.open+bar.close)/2:(previousOpen+previousClose)/2;
+  const ha={time:bar.time,open,high:Math.max(bar.high,open,close),low:Math.min(bar.low,open,close),close};
+  previousOpen=open;previousClose=close;
+  return ha;
+ });
+}
 function selectChartStock(symbol){const clean=String(symbol||'').toUpperCase();if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(clean))return;selectedChartSymbol=clean;document.getElementById('selected-chart-symbol').textContent=clean;loadSlglChart();refreshMultiTimeframeDashboard();document.getElementById('tv_chart').scrollIntoView({behavior:'smooth',block:'center'});}
 async function loadSlglChart(){
  const status=document.getElementById('slgl-chart-status');
@@ -239,8 +257,9 @@ async function loadSlglChart(){
   if(!barResponse.ok)throw new Error(barData.error||'Chart data unavailable');
   const signalData=signalResponse.ok?await signalResponse.json():{signals:{}};
   slglBars=barData.bars||[];
-  slglCandleSeries.setData(slglBars);
-  slglVolumeSeries.setData(slglBars.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(34,197,94,0.35)':'rgba(239,68,68,0.35)'})));
+  const displayBars=chartStyle==='heikin'?toHeikinAshi(slglBars):slglBars;
+  slglCandleSeries.setData(displayBars);
+  slglVolumeSeries.setData(slglBars.map((b,i)=>({time:b.time,value:b.volume,color:displayBars[i].close>=displayBars[i].open?'rgba(165,240,75,0.35)':'rgba(240,100,100,0.35)'})));
   const markers=[];
   for(const item of Object.values(signalData.signals||{})){
    const eventTime=Math.floor((item.receivedAt||0)/1000);
@@ -255,7 +274,7 @@ async function loadSlglChart(){
   const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
   const endIndex=slglBars.length;
   slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
-  status.textContent=selectedChartSymbol+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles'+' and '+markers.length+' recent webhook signal markers.';
+  status.textContent=selectedChartSymbol+' '+(chartStyle==='heikin'?'Heikin-Ashi':'standard candlestick')+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles and '+markers.length+' recent webhook signal markers.';
  }catch(error){status.textContent='SLGL chart: '+error.message;}
 }
 initSlglChart();
