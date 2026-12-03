@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SLGL Compass</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8eef8;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
 header{padding:22px 18px;border-bottom:1px solid #263247;background:#101a2b}h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#9aabc4}
@@ -33,11 +34,11 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 <header><h1>Compass Market Scanner</h1><p>Market-wide US stock discovery + SLGL multi-timeframe alerts · alert-only, no automatic orders</p></header>
 <main>
 <section class="panel">
-<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">TradingView chart</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
+<div class="row"><span class="pill">NASDAQ: SLGL</span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
 <h2>Price chart</h2>
 <div class="row" style="margin-bottom:12px"><button class="active" data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
 <div class="chart" id="tv_chart"></div>
-<p class="muted">Market data availability and delay depend on your TradingView account and exchange entitlements.</p>
+<p class="muted" id="slgl-chart-status">Loading SLGL market data and Compass signal markers…</p>
 </section>
 <section class="panel" id="signal-dashboard">
 <div class="row" style="justify-content:space-between"><h2 style="margin:0">Multi-timeframe signal dashboard</h2><span class="pill">6 scans · 1m–15m</span></div>
@@ -96,12 +97,48 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 </main>
 <script>
 let tvInterval='1';
-function renderChart(){
+let slglChart=null, slglCandleSeries=null, slglVolumeSeries=null;
+let slglBars=[];
+function initSlglChart(){
  const box=document.getElementById('tv_chart');
- box.innerHTML='<iframe title="SLGL TradingView chart" width="100%" height="100%" frameborder="0" src="https://www.tradingview.com/widgetembed/?symbol=NASDAQ%3ASLGL&interval='+tvInterval+'&hidesidetoolbar=0&symboledit=0&saveimage=0&toolbarbg=%230b1220&theme=dark&style=1&timezone=Etc%2FUTC&withdateranges=1&hideideas=1&studies=[]" allowtransparency="true" scrolling="no"></iframe>';
+ if(!window.LightweightCharts){document.getElementById('slgl-chart-status').textContent='Chart library did not load. Refresh the page to retry.';return;}
+ slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+ slglVolumeSeries=slglChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.82,bottom:0}});
+ slglChart.timeScale().fitContent();
+ if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
 }
-function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));renderChart()}
-renderChart();
+function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));loadSlglChart();}
+async function loadSlglChart(){
+ const status=document.getElementById('slgl-chart-status');
+ try{
+  if(!slglChart)initSlglChart();
+  if(!slglCandleSeries)return;
+  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals',{cache:'no-store'})]);
+  const barData=await barResponse.json();
+  if(!barResponse.ok)throw new Error(barData.error||'Chart data unavailable');
+  const signalData=signalResponse.ok?await signalResponse.json():{signals:{}};
+  slglBars=barData.bars||[];
+  slglCandleSeries.setData(slglBars);
+  slglVolumeSeries.setData(slglBars.map(b=>({time:b.time,value:b.volume,color:b.close>=b.open?'rgba(34,197,94,0.35)':'rgba(239,68,68,0.35)'})));
+  const markers=[];
+  for(const item of Object.values(signalData.signals||{})){
+   const eventTime=Math.floor((item.receivedAt||0)/1000);
+   let nearest=null;
+   for(const bar of slglBars){if(bar.time<=eventTime)nearest=bar;else break;}
+   if(!nearest)continue;
+   const isBuy=item.signal==='BUY',isExit=item.signal==='EXIT';
+   markers.push({time:nearest.time,position:isExit?'aboveBar':'belowBar',color:isBuy?'#22c55e':isExit?'#ef4444':'#f59e0b',shape:isBuy?'arrowUp':isExit?'arrowDown':'circle',text:(isBuy?'BUY':isExit?'EXIT':'EARLY DIP')+' '+item.timeframe+'m'});
+  }
+  markers.sort((a,b)=>a.time-b.time);
+  slglCandleSeries.setMarkers(markers);
+  slglChart.timeScale().fitContent();
+  status.textContent='SLGL chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles and '+markers.length+' recent Compass signal markers. Markers appear after TradingView webhooks reach this website.';
+ }catch(error){status.textContent='SLGL chart: '+error.message;}
+}
+initSlglChart();
+loadSlglChart();
+setInterval(loadSlglChart,30000);
 let firstMarketLoad=true;
 const seenMarketAlerts=new Set();
 async function enableMarketNotifications(){
