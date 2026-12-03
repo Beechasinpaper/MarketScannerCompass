@@ -98,16 +98,16 @@ a{color:var(--green)}
 </section>
 <section class="panel" id="signal-dashboard">
 <div class="row" style="justify-content:space-between"><h2 style="margin:0">Multi-timeframe signal dashboard</h2><span class="pill">6 scans · 1m–15m</span></div>
-<p class="muted">Live signal events received from TradingView. A signal appears here after a valid webhook arrives.</p>
+<p class="muted">Live scanner signals and TradingView alerts for the stock selected on the chart. Select any ticker to switch this dashboard.</p>
 <div class="table-wrap"><table class="scan-table" aria-label="SLGL Compass signal dashboard">
-<thead><tr><th>SCAN</th><th>EARLY DIP</th><th>BUY</th><th>EXIT</th></tr></thead>
+<thead><tr><th>SCAN</th><th>EARLY SETUP</th><th>BUY</th><th>EXIT WATCH</th></tr></thead>
 <tbody>
-<tr><td><b>1 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
-<tr><td><b>2 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
-<tr><td><b>3 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
-<tr><td><b>5 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
-<tr><td><b>10 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
-<tr><td><b>15 MIN</b></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td><td><span class="state" data-signal-cell>WAITING</span></td></tr>
+<tr data-dashboard-timeframe="1"><td><b>1 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="2"><td><b>2 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="3"><td><b>3 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="5"><td><b>5 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="10"><td><b>10 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="15"><td><b>15 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
 </tbody></table></div>
 <div class="feed-note" id="feed-status"><b>Waiting for first alert.</b> This dashboard updates when TradingView sends a webhook. Signals are alert-only; no trades are placed.</div>
 </section>
@@ -167,7 +167,7 @@ function initSlglChart(){
  if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
 }
 function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));loadSlglChart();}
-function selectChartStock(symbol){const clean=String(symbol||'').toUpperCase();if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(clean))return;selectedChartSymbol=clean;document.getElementById('selected-chart-symbol').textContent=clean;loadSlglChart();document.getElementById('tv_chart').scrollIntoView({behavior:'smooth',block:'center'});}
+function selectChartStock(symbol){const clean=String(symbol||'').toUpperCase();if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(clean))return;selectedChartSymbol=clean;document.getElementById('selected-chart-symbol').textContent=clean;loadSlglChart();refreshMultiTimeframeDashboard();document.getElementById('tv_chart').scrollIntoView({behavior:'smooth',block:'center'});}
 async function loadSlglChart(){
  const status=document.getElementById('slgl-chart-status');
  try{
@@ -200,6 +200,47 @@ async function loadSlglChart(){
 initSlglChart();
 loadSlglChart();
 setInterval(loadSlglChart,30000);
+async function refreshMultiTimeframeDashboard(){
+ const ticker=selectedChartSymbol;
+ const cells=document.querySelectorAll('[data-dashboard-timeframe]');
+ document.getElementById('signal-dashboard').querySelector('h2').textContent='Multi-timeframe signal dashboard · '+ticker;
+ try{
+  const [marketResponse,webhookResponse]=await Promise.all([
+   fetch('/api/market/signals',{cache:'no-store'}),
+   fetch('/api/signals?symbol='+encodeURIComponent(ticker),{cache:'no-store'})
+  ]);
+  const marketData=marketResponse.ok?await marketResponse.json():{signals:[]};
+  const webhookData=webhookResponse.ok?await webhookResponse.json():{signals:{}};
+  const marketItems=(marketData.signals||[]).filter(x=>x.symbol===ticker);
+  const webhookItems=Object.values(webhookData.signals||{});
+  for(const row of cells){
+   const tf=String(row.dataset.dashboardTimeframe);
+   const candidates=marketItems.filter(x=>String(x.timeframe)===tf);
+   const webhooks=webhookItems.filter(x=>String(x.timeframe)===tf);
+   const findLatest=(items)=>items.sort((a,b)=>Date.parse(b.receivedAt||0)-Date.parse(a.receivedAt||0))[0];
+   const latestFor=(kind)=>{
+    const webhook=findLatest(webhooks.filter(x=>x.signal===kind));
+    if(webhook)return {label:kind==='EARLY_DIP'?'EARLY DIP':kind,source:'TRADINGVIEW'};
+    const scannerTypes=kind==='EARLY_DIP'?['EARLY_BREAKOUT','MOMENTUM_SURGE']:kind==='BUY'?['BUY']:['EXIT'];
+    const scanner=findLatest(candidates.filter(x=>scannerTypes.includes(x.type)));
+    return scanner?{label:scanner.label||scanner.type,source:'MARKET SCANNER'}:null;
+   };
+   for(const kind of ['EARLY_DIP','BUY','EXIT']){
+    const cell=row.querySelector('[data-dashboard-type="'+kind+'"]');
+    const result=latestFor(kind);
+    cell.textContent=result?result.label:'WAITING';
+    cell.className='state'+(kind==='BUY'&&result?' buy':kind==='EXIT'&&result?' exit':kind==='EARLY_DIP'&&result?' dip':'');
+    cell.title=result?'Source: '+result.source:'No '+kind+' signal for '+ticker+' on '+tf+'m';
+   }
+  }
+  document.getElementById('feed-status').innerHTML='<b>'+ticker+' dashboard updated.</b> Combines scanner signals for all scanned stocks with matching TradingView webhook alerts. No orders are placed.';
+ }catch(error){
+  document.getElementById('feed-status').textContent='Could not refresh '+ticker+' dashboard: '+error.message;
+ }
+}
+refreshMultiTimeframeDashboard();
+setInterval(refreshMultiTimeframeDashboard,30000);
+
 let firstMarketLoad=true;
 const seenMarketAlerts=new Set();
 async function enableMarketNotifications(){
