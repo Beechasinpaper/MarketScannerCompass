@@ -28,6 +28,23 @@ const server = http.createServer(async (req,res) => {
     return send(res,200,{ok:true,service:'Compass Market Scanner + SLGL Compass',webhookConfigured:Boolean(WEBHOOK_SECRET),marketScanner:marketScanner.status()});
   }
   if (req.method === 'GET' && url.pathname === '/api/market/status') return send(res,200,marketScanner.status());
+  if (req.method === 'GET' && url.pathname === '/api/market/clock') {
+    if (!process.env.APCA_API_KEY_ID || !process.env.APCA_API_SECRET_KEY) {
+      return send(res,503,{error:'Alpaca credentials are not configured.'});
+    }
+    try {
+      const response = await fetch('https://paper-api.alpaca.markets/v2/clock', {
+        headers:{'APCA-API-KEY-ID':process.env.APCA_API_KEY_ID,'APCA-API-SECRET-KEY':process.env.APCA_API_SECRET_KEY},
+        signal:AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return send(res,response.status,{error:'Could not retrieve the market clock: '+(await response.text()).slice(0,200)});
+      const clock = await response.json();
+      return send(res,200,{is_open:clock.is_open,timestamp:clock.timestamp,next_open:clock.next_open,next_close:clock.next_close,timezone:'America/New_York'});
+    } catch(error) {
+      return send(res,502,{error:'Market clock unavailable: '+error.message});
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/chart/bars') {
     const timeframe = String(url.searchParams.get('timeframe') || '1');
     const ticker = String(url.searchParams.get('symbol') || 'SLGL').trim().toUpperCase();
