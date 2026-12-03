@@ -102,7 +102,7 @@ let slglBars=[];
 function initSlglChart(){
  const box=document.getElementById('tv_chart');
  if(!window.LightweightCharts){document.getElementById('slgl-chart-status').textContent='Chart library did not load. Refresh the page to retry.';return;}
- slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:4,rightOffset:0,minBarSpacing:2,fixLeftEdge:true,fixRightEdge:true}});
+ slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:8,rightOffset:3,minBarSpacing:5}});
  slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
  slglVolumeSeries=slglChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.82,bottom:0}});
  slglChart.timeScale().fitContent();
@@ -132,7 +132,9 @@ async function loadSlglChart(){
   }
   markers.sort((a,b)=>a.time-b.time);
   slglCandleSeries.setMarkers(markers);
-  slglChart.timeScale().fitContent();
+  const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
+  const endIndex=slglBars.length;
+  slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
   status.textContent='SLGL chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles and '+markers.length+' recent Compass signal markers. Markers appear after TradingView webhooks reach this website.';
  }catch(error){status.textContent='SLGL chart: '+error.message;}
 }
