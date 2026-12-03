@@ -30,9 +30,58 @@ a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
 .market-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .market-list{margin:8px 0 0;padding-left:20px;color:#c9d5e5;line-height:1.8}
 .top20-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.top20-table th,.top20-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}.top20-table th{color:#a9bdd8}.top20-rank{color:#8abaff;font-weight:800}.top20-score{font-weight:800}.top20-state{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;font-size:11px;font-weight:750}.top20-state.buy{background:#174d35;color:#a7f3c5}.top20-state.watch{background:#59451b;color:#ffd783}.top20-state.building{background:#26364b;color:#bdcce0}.top20-stock{border:0;background:transparent;color:#8abaff;padding:4px 2px;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.top20-stock:hover{color:#fff}
+
+/* PAPER ROUTE LUXE REFRESH */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#080b09;--panel:#101713;--panel2:#151f18;--line:#29392e;--muted:#9aa99d;--ink:#f2f6ef;--green:#a5f04b;--green2:#6fc52d;--gold:#d6b56d;--red:#ff6868}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,rgba(100,150,65,.16),transparent 48%),linear-gradient(180deg,#0b100c 0%,#070907 100%);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;letter-spacing:.01em}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(rgba(165,240,75,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(165,240,75,.08) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 70%);z-index:-1}
+header{position:relative;overflow:hidden;padding:30px max(20px,calc((100vw - 1160px)/2));border-bottom:1px solid rgba(165,240,75,.22);background:linear-gradient(110deg,rgba(18,30,21,.98),rgba(7,11,8,.97));}
+header:after{content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(165,240,75,.13);border-radius:50%;right:8%;top:-230px;box-shadow:0 0 0 32px rgba(165,240,75,.025),0 0 0 70px rgba(165,240,75,.02)}
+header h1{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.055em;font-size:clamp(34px,5vw,54px);line-height:.95;font-weight:900;color:#f7f8f2}
+header h1:before{content:"◆";color:var(--green);font-size:.48em;vertical-align:middle;margin-right:12px}
+header p{margin:12px 0 0;color:#a9b8aa;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+main{max-width:1200px;margin:auto;padding:26px 20px 60px}
+.panel{position:relative;background:linear-gradient(145deg,rgba(19,29,22,.97),rgba(12,18,14,.98));border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:18px;box-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)}
+.panel:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(var(--green),transparent);opacity:.75}
+h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.065em;font-weight:800;color:#f4f7ef}
+h2{font-size:26px;margin:0 0 10px}h3{font-size:19px}
+p{line-height:1.55}.muted{color:var(--muted);font-size:13px}
+.row{gap:9px}
+.pill{padding:7px 11px;border:1px solid rgba(165,240,75,.22);border-radius:5px;background:rgba(165,240,75,.07);color:#c6eaa4;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+button{border:1px solid #3a4c3d;background:#1a271d;color:#eaf5e5;padding:10px 14px;border-radius:6px;font:700 12px 'DM Sans',sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+button:hover{border-color:var(--green);background:#243522;transform:translateY(-1px)}
+button.active{background:var(--green);border-color:var(--green);color:#10170d;box-shadow:0 0 18px rgba(165,240,75,.16)}
+.chart{height:520px;border:1px solid #26372a;border-radius:9px;background:#090e0a}
+.market-grid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.market-metric{background:linear-gradient(145deg,#18241a,#101812);border:1px solid #304332;border-radius:9px;padding:16px}
+.market-metric strong,.metric{font-family:'Barlow Condensed',Impact,sans-serif;font-size:30px;letter-spacing:.02em;color:var(--green)}
+.feed-note{border:1px solid rgba(165,240,75,.2);border-left:3px solid var(--green);padding:12px 14px;background:rgba(165,240,75,.055);border-radius:6px;color:#d4e2d1;font-size:13px}
+.market-table,.top20-table,.scan-table{border-collapse:separate;border-spacing:0;font-size:12px}
+.market-table th,.top20-table th,.scan-table th{background:#18231a;color:#a9c39d;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.market-table th,.market-table td,.top20-table th,.top20-table td,.scan-table th,.scan-table td{padding:13px 11px;border-bottom:1px solid #26352a}
+.market-table tbody tr:hover,.top20-table tbody tr:hover,.scan-table tbody tr:hover{background:rgba(165,240,75,.045)}
+.market-tag,.top20-state,.state{border:1px solid #3a493b;border-radius:4px;background:#202b21;color:#c4d0c1;font-size:10px;font-weight:800;letter-spacing:.05em}
+.market-tag.buy,.market-tag.up,.top20-state.buy,.state.buy{background:rgba(105,196,76,.15);border-color:#477d39;color:#b8f28c}
+.market-tag.exit,.top20-state.exit,.state.exit{background:rgba(255,104,104,.12);border-color:#814343;color:#ff9c9c}
+.market-tag.early,.market-tag.surge,.top20-state.watch,.state.dip{background:rgba(214,181,109,.12);border-color:#77613a;color:#e7c98e}
+.top20-rank{color:var(--gold);font-family:'Barlow Condensed',Impact,sans-serif;font-size:18px}
+.top20-score{color:var(--green);font-weight:900}
+.top20-stock{color:var(--green);text-decoration:none;border-bottom:1px solid rgba(165,240,75,.35);border-radius:0;padding:3px 1px;background:transparent}
+.top20-stock:hover{color:#fff;background:transparent}
+.market-list{color:#d2dfd0;line-height:2}
+.market-list li::marker{color:var(--green)}
+.signal{border-left:3px solid var(--gold);padding:13px 15px;margin:13px 0;background:rgba(214,181,109,.045);border-radius:0 7px 7px 0}
+.signal.buy{border-color:var(--green);background:rgba(165,240,75,.045)}
+.signal.exit{border-color:var(--red);background:rgba(255,104,104,.04)}
+pre{border:1px solid #2d3c30!important;color:#c9e8b6}
+.warning{border-left-color:var(--gold);color:#dfcfaa}
+a{color:var(--green)}
+@media(max-width:700px){header{padding:24px 18px}main{padding:16px 12px 40px}.panel{padding:17px 13px;border-radius:11px}.chart{height:430px}.market-table th,.market-table td,.top20-table th,.top20-table td{padding:11px 9px}}
 </style></head>
 <body>
-<header><h1>Compass Market Scanner</h1><p>Market-wide US stock discovery + SLGL multi-timeframe alerts · alert-only, no automatic orders</p></header>
+<header><h1>SLGL Compass</h1><p>Market intelligence · momentum scans · alert-only trading desk</p></header>
 <main>
 <section class="panel" id="top20-opportunities">
 <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">TOP 20 STOCKS TO WATCH</h2><p class="muted">Ranked by Compass technical score · strongest current setups first</p></div><span class="pill" id="top20-updated">WAITING FOR SCANS</span></div>
@@ -110,8 +159,8 @@ let slglBars=[];
 function initSlglChart(){
  const box=document.getElementById('tv_chart');
  if(!window.LightweightCharts){document.getElementById('slgl-chart-status').textContent='Chart library did not load. Refresh the page to retry.';return;}
- slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#0b1220'},textColor:'#c9d5e5'},grid:{vertLines:{color:'#1b293b'},horzLines:{color:'#1b293b'}},rightPriceScale:{borderColor:'#334155'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:8,rightOffset:3,minBarSpacing:5}});
- slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',borderUpColor:'#22c55e',borderDownColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444'});
+ slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#090e0a'},textColor:'#c8d8c7'},grid:{vertLines:{color:'#17251a'},horzLines:{color:'#17251a'}},rightPriceScale:{borderColor:'#344735'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:8,rightOffset:3,minBarSpacing:5}});
+ slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#a5f04b',downColor:'#f06464',borderUpColor:'#a5f04b',borderDownColor:'#f06464',wickUpColor:'#a5f04b',wickDownColor:'#f06464'});
  slglVolumeSeries=slglChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.82,bottom:0}});
  slglChart.timeScale().fitContent();
  if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
@@ -212,7 +261,7 @@ async function refreshTop20(){
    const volume=x.volumeRatio==null?'—':Number(x.volumeRatio).toFixed(2)+'x';
    const timeframe=x.timeframe==null?'SCANNING':x.timeframe+'m';
    const score=x.score==null?'SCANNING':x.score+'/100';
-   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><b>'+escapeMarket(x.symbol)+'</b></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
   }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for Alpaca shortlist data or completed scan batches.</td></tr>';
  }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
 }
