@@ -48,6 +48,7 @@ const server = http.createServer(async (req,res) => {
     }
   }
   if (req.method === 'GET' && url.pathname === '/api/market/signals') return send(res,200,{signals:marketScanner.getSignals(),status:marketScanner.status(),updatedAt:new Date().toISOString()});
+  if (req.method === 'GET' && url.pathname === '/api/market/top20') return send(res,200,{opportunities:marketScanner.getTopOpportunities(20),updatedAt:new Date().toISOString(),alertOnly:true});
   if (req.method === 'GET' && url.pathname === '/api/signals') {
     const now = Date.now();
     const signals = {};
