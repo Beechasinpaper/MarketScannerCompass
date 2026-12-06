@@ -1,0 +1,125 @@
+//@version=6
+indicator("Market Scanner Compass - Dip-to-Reversal Alert Scanner", overlay=true, max_labels_count=100)
+
+// SLGL Compass: alert-only dip/reversal scanner across 1m–15m.
+// Set the TradingView chart to 1 minute for all six scans.
+fastLen = input.int(9, "Fast EMA", minval=1)
+slowLen = input.int(21, "Slow EMA", minval=1)
+rsiLen = input.int(14, "RSI length", minval=1)
+volLen = input.int(20, "Volume average", minval=1)
+dipRsiLevel = input.float(35.0, "Early dip RSI threshold", minval=1, maxval=50, step=0.5)
+showChartEMAs = input.bool(true, "Show chart EMA lines")
+
+// Early warning: RSI is in the oversold zone and begins turning up,
+// with price no longer making a lower close. This is a watch alert, not a BUY.
+// Confirmed reversal requires ALL selected confirmations:
+// rising volume above its average, RSI rising, and a bullish candle.
+f_dipReversalSignals() =>
+    rsi = ta.rsi(close, rsiLen)
+    volAverage = ta.sma(volume, volLen)
+    earlyDip = rsi <= dipRsiLevel and rsi > rsi[1] and close >= close[1]
+    risingVolume = volume > volAverage and volume > volume[1]
+    risingRsi = rsi > rsi[1]
+    bullishCandle = close > open
+    recentDip = ta.lowest(rsi, 5) <= dipRsiLevel
+    confirmedReversal = recentDip and risingRsi and risingVolume and bullishCandle
+    fast = ta.ema(close, fastLen)
+    slow = ta.ema(close, slowLen)
+    [macdLine, macdSignal, _] = ta.macd(close, 12, 26, 9)
+    exitSignal = ta.crossunder(fast, slow) and rsi < 50 and macdLine < macdSignal and volume > volAverage
+    [earlyDip[1], confirmedReversal[1], exitSignal[1]]
+
+[early1mRaw, buy1mRaw, sell1mRaw] = request.security(syminfo.tickerid, "1", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[early2mRaw, buy2mRaw, sell2mRaw] = request.security(syminfo.tickerid, "2", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[early3mRaw, buy3mRaw, sell3mRaw] = request.security(syminfo.tickerid, "3", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[early5mRaw, buy5mRaw, sell5mRaw] = request.security(syminfo.tickerid, "5", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[early10mRaw, buy10mRaw, sell10mRaw] = request.security(syminfo.tickerid, "10", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[early15mRaw, buy15mRaw, sell15mRaw] = request.security(syminfo.tickerid, "15", f_dipReversalSignals(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+// One-time events prevent repeated alerts while a condition remains true.
+early1m = early1mRaw and not early1mRaw[1]
+early2m = early2mRaw and not early2mRaw[1]
+early3m = early3mRaw and not early3mRaw[1]
+early5m = early5mRaw and not early5mRaw[1]
+early10m = early10mRaw and not early10mRaw[1]
+early15m = early15mRaw and not early15mRaw[1]
+buy1m = buy1mRaw and not buy1mRaw[1]
+buy2m = buy2mRaw and not buy2mRaw[1]
+buy3m = buy3mRaw and not buy3mRaw[1]
+buy5m = buy5mRaw and not buy5mRaw[1]
+buy10m = buy10mRaw and not buy10mRaw[1]
+buy15m = buy15mRaw and not buy15mRaw[1]
+sell1m = sell1mRaw and not sell1mRaw[1]
+sell2m = sell2mRaw and not sell2mRaw[1]
+sell3m = sell3mRaw and not sell3mRaw[1]
+sell5m = sell5mRaw and not sell5mRaw[1]
+sell10m = sell10mRaw and not sell10mRaw[1]
+sell15m = sell15mRaw and not sell15mRaw[1]
+
+// Visuals use the chart's own timeframe. The multi-timeframe dashboard
+// below shows exactly which scan interval produced each live signal.
+chartFast = ta.ema(close, fastLen)
+chartSlow = ta.ema(close, slowLen)
+anyEarly = early1m or early2m or early3m or early5m or early10m or early15m
+anyBuy = buy1m or buy2m or buy3m or buy5m or buy10m or buy15m
+anySell = sell1m or sell2m or sell3m or sell5m or sell10m or sell15m
+plot(showChartEMAs ? chartFast : na, "Fast EMA", color=color.aqua)
+plot(showChartEMAs ? chartSlow : na, "Slow EMA", color=color.orange)
+plotshape(anyEarly, title="EARLY DIP signal", text="EARLY\\nDIP", style=shape.labelup, location=location.belowbar, color=color.orange, textcolor=color.black, size=size.small)
+plotshape(anyBuy, title="CONFIRMED BUY signal", text="CONFIRMED\\nBUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white, size=size.small)
+plotshape(anySell, title="EXIT WATCH signal", text="EXIT\\nWATCH", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white, size=size.small)
+
+// Multi-timeframe signal dashboard: ACTIVE identifies the interval(s)
+// currently producing a signal. It uses only built-in Pine table/plot features.
+f_signalText(_active) => _active ? "ACTIVE" : "—"
+f_signalBg(_active, _color) => _active ? _color : color.new(color.gray, 85)
+var table dashboard = table.new(position.top_right, 4, 7, border_width=1, frame_width=1)
+if barstate.islast
+    table.cell(dashboard, 0, 0, "SCAN", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 1, 0, "EARLY DIP", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 2, 0, "BUY", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 3, 0, "EXIT", text_color=color.white, bgcolor=color.rgb(24, 43, 68))
+    table.cell(dashboard, 0, 1, "1 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 1, f_signalText(early1m), text_color=color.white, bgcolor=f_signalBg(early1m, color.orange))
+    table.cell(dashboard, 2, 1, f_signalText(buy1m), text_color=color.white, bgcolor=f_signalBg(buy1m, color.green))
+    table.cell(dashboard, 3, 1, f_signalText(sell1m), text_color=color.white, bgcolor=f_signalBg(sell1m, color.red))
+    table.cell(dashboard, 0, 2, "2 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 2, f_signalText(early2m), text_color=color.white, bgcolor=f_signalBg(early2m, color.orange))
+    table.cell(dashboard, 2, 2, f_signalText(buy2m), text_color=color.white, bgcolor=f_signalBg(buy2m, color.green))
+    table.cell(dashboard, 3, 2, f_signalText(sell2m), text_color=color.white, bgcolor=f_signalBg(sell2m, color.red))
+    table.cell(dashboard, 0, 3, "3 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 3, f_signalText(early3m), text_color=color.white, bgcolor=f_signalBg(early3m, color.orange))
+    table.cell(dashboard, 2, 3, f_signalText(buy3m), text_color=color.white, bgcolor=f_signalBg(buy3m, color.green))
+    table.cell(dashboard, 3, 3, f_signalText(sell3m), text_color=color.white, bgcolor=f_signalBg(sell3m, color.red))
+    table.cell(dashboard, 0, 4, "5 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 4, f_signalText(early5m), text_color=color.white, bgcolor=f_signalBg(early5m, color.orange))
+    table.cell(dashboard, 2, 4, f_signalText(buy5m), text_color=color.white, bgcolor=f_signalBg(buy5m, color.green))
+    table.cell(dashboard, 3, 4, f_signalText(sell5m), text_color=color.white, bgcolor=f_signalBg(sell5m, color.red))
+    table.cell(dashboard, 0, 5, "10 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 5, f_signalText(early10m), text_color=color.white, bgcolor=f_signalBg(early10m, color.orange))
+    table.cell(dashboard, 2, 5, f_signalText(buy10m), text_color=color.white, bgcolor=f_signalBg(buy10m, color.green))
+    table.cell(dashboard, 3, 5, f_signalText(sell10m), text_color=color.white, bgcolor=f_signalBg(sell10m, color.red))
+    table.cell(dashboard, 0, 6, "15 MIN", text_color=color.white, bgcolor=color.rgb(45, 55, 70))
+    table.cell(dashboard, 1, 6, f_signalText(early15m), text_color=color.white, bgcolor=f_signalBg(early15m, color.orange))
+    table.cell(dashboard, 2, 6, f_signalText(buy15m), text_color=color.white, bgcolor=f_signalBg(buy15m, color.green))
+    table.cell(dashboard, 3, 6, f_signalText(sell15m), text_color=color.white, bgcolor=f_signalBg(sell15m, color.red))
+
+// TradingView alert choices: three alert types for each of six timeframes.
+alertcondition(early1m, "SLGL EARLY DIP - 1 minute", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"1\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy1m, "SLGL CONFIRMED BUY - 1 minute", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"1\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell1m, "SLGL EXIT WATCH - 1 minute", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"1\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")
+alertcondition(early2m, "SLGL EARLY DIP - 2 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"2\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy2m, "SLGL CONFIRMED BUY - 2 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"2\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell2m, "SLGL EXIT WATCH - 2 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"2\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")
+alertcondition(early3m, "SLGL EARLY DIP - 3 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"3\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy3m, "SLGL CONFIRMED BUY - 3 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"3\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell3m, "SLGL EXIT WATCH - 3 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"3\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")
+alertcondition(early5m, "SLGL EARLY DIP - 5 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"5\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy5m, "SLGL CONFIRMED BUY - 5 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"5\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell5m, "SLGL EXIT WATCH - 5 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"5\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")
+alertcondition(early10m, "SLGL EARLY DIP - 10 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"10\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy10m, "SLGL CONFIRMED BUY - 10 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"10\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell10m, "SLGL EXIT WATCH - 10 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"10\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")
+alertcondition(early15m, "SLGL EARLY DIP - 15 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"15\",\"signal\":\"EARLY_DIP\",\"price\":\"{{close}}\"}")
+alertcondition(buy15m, "SLGL CONFIRMED BUY - 15 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"15\",\"signal\":\"BUY\",\"price\":\"{{close}}\"}")
+alertcondition(sell15m, "SLGL EXIT WATCH - 15 minutes", "{\"ticker\":\"{{ticker}}\",\"timeframe\":\"15\",\"signal\":\"EXIT\",\"price\":\"{{close}}\"}")

@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Scanner Compass</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8eef8;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px;border-bottom:1px solid #263247;background:#101a2b}h1{margin:0;font-size:26px}header p{margin:6px 0 0;color:#9aabc4}
+main{max-width:1100px;margin:auto;padding:18px}.panel{background:#121e30;border:1px solid #26364e;border-radius:14px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{padding:7px 11px;border-radius:999px;background:#20334d;color:#b9d2f5;font-size:13px}
+button{border:1px solid #39516f;background:#1b2c43;color:#fff;padding:9px 14px;border-radius:9px;font-weight:600}button.active{background:#2563eb;border-color:#2563eb}
+.chart{height:520px;width:100%;overflow:hidden;border-radius:10px;background:#0b1220}.muted{color:#9aabc4;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{font-size:22px;font-weight:700;margin-top:8px}.warning{border-left:3px solid #eab308;padding-left:12px;color:#d6deea}
+.signal{border-left:3px solid #eab308;padding-left:12px;margin:12px 0}.signal.buy{border-color:#22c55e}.signal.exit{border-color:#ef4444}
+.scan-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}.scan-table th,.scan-table td{padding:12px 10px;border-bottom:1px solid #2b3a50;text-align:center}.scan-table th{color:#a9bdd8;font-weight:650}.scan-table th:first-child,.scan-table td:first-child{text-align:left}.state{display:inline-block;padding:5px 9px;border-radius:999px;background:#26364b;color:#bdcce0;font-size:12px;font-weight:700}.state.dip{background:#59451b;color:#ffd783}.state.buy{background:#174d35;color:#a7f3c5}.state.exit{background:#5b252b;color:#ffc0c5}.feed-note{border-left:3px solid #eab308;padding:10px 12px;background:#1b293b;border-radius:7px;color:#c9d5e5;margin-top:14px}.table-wrap{overflow-x:auto}
+
+a{color:#8abaff}@media(max-width:600px){.chart{height:430px}h1{font-size:22px}}
+
+.market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:14px 0}
+.market-metric{background:#0b1627;border:1px solid #2a3d57;border-radius:10px;padding:13px}
+.market-metric strong{display:block;font-size:22px;margin-top:5px}
+.market-table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+.market-table th,.market-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}
+.market-table th{color:#a9bdd8}
+.market-table-wrap{overflow:auto}
+.market-tag{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;margin:2px;font-size:11px}
+.market-tag.buy,.market-tag.up{background:#174d35;color:#a7f3c5}
+.market-tag.exit{background:#5b252b;color:#ffc0c5}
+.market-tag.early,.market-tag.surge{background:#59451b;color:#ffd783}
+.market-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.market-list{margin:8px 0 0;padding-left:20px;color:#c9d5e5;line-height:1.8}
+.top20-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}.top20-table th,.top20-table td{padding:10px 8px;border-bottom:1px solid #2b3a50;text-align:left;white-space:nowrap}.top20-table th{color:#a9bdd8}.top20-rank{color:#8abaff;font-weight:800}.top20-score{font-weight:800}.top20-state{display:inline-block;padding:4px 7px;border-radius:6px;background:#26364b;font-size:11px;font-weight:750}.top20-state.buy{background:#174d35;color:#a7f3c5}.top20-state.watch{background:#59451b;color:#ffd783}.top20-state.building{background:#26364b;color:#bdcce0}.top20-stock{border:0;background:transparent;color:#8abaff;padding:4px 2px;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.top20-stock:hover{color:#fff}
+
+/* PAPER ROUTE LUXE REFRESH */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{color-scheme:dark;--bg:#080b09;--panel:#101713;--panel2:#151f18;--line:#29392e;--muted:#9aa99d;--ink:#f2f6ef;--green:#a5f04b;--green2:#6fc52d;--gold:#d6b56d;--red:#ff6868}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,rgba(100,150,65,.16),transparent 48%),linear-gradient(180deg,#0b100c 0%,#070907 100%);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;letter-spacing:.01em}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(rgba(165,240,75,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(165,240,75,.08) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 70%);z-index:-1}
+header{position:relative;overflow:hidden;padding:30px max(20px,calc((100vw - 1160px)/2));border-bottom:1px solid rgba(165,240,75,.22);background:linear-gradient(110deg,rgba(18,30,21,.98),rgba(7,11,8,.97));}
+header:after{content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(165,240,75,.13);border-radius:50%;right:8%;top:-230px;box-shadow:0 0 0 32px rgba(165,240,75,.025),0 0 0 70px rgba(165,240,75,.02)}
+header h1{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.055em;font-size:clamp(34px,5vw,54px);line-height:.95;font-weight:900;color:#f7f8f2}
+header h1:before{content:"◆";color:var(--green);font-size:.48em;vertical-align:middle;margin-right:12px}
+header p{margin:12px 0 0;color:#a9b8aa;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+main{max-width:1200px;margin:auto;padding:26px 20px 60px}
+.panel{position:relative;background:linear-gradient(145deg,rgba(19,29,22,.97),rgba(12,18,14,.98));border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:18px;box-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)}
+.panel:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(var(--green),transparent);opacity:.75}
+h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.065em;font-weight:800;color:#f4f7ef}
+h2{font-size:26px;margin:0 0 10px}h3{font-size:19px}
+p{line-height:1.55}.muted{color:var(--muted);font-size:13px}
+.row{gap:9px}
+.pill{padding:7px 11px;border:1px solid rgba(165,240,75,.22);border-radius:5px;background:rgba(165,240,75,.07);color:#c6eaa4;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+button{border:1px solid #3a4c3d;background:#1a271d;color:#eaf5e5;padding:10px 14px;border-radius:6px;font:700 12px 'DM Sans',sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+button:hover{border-color:var(--green);background:#243522;transform:translateY(-1px)}
+button.active{background:var(--green);border-color:var(--green);color:#10170d;box-shadow:0 0 18px rgba(165,240,75,.16)}
+.chart{height:520px;border:1px solid #26372a;border-radius:9px;background:#090e0a}
+.market-grid{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.market-metric{background:linear-gradient(145deg,#18241a,#101812);border:1px solid #304332;border-radius:9px;padding:16px}
+.market-metric strong,.metric{font-family:'Barlow Condensed',Impact,sans-serif;font-size:30px;letter-spacing:.02em;color:var(--green)}
+.feed-note{border:1px solid rgba(165,240,75,.2);border-left:3px solid var(--green);padding:12px 14px;background:rgba(165,240,75,.055);border-radius:6px;color:#d4e2d1;font-size:13px}
+.market-table,.top20-table,.scan-table{border-collapse:separate;border-spacing:0;font-size:12px}
+.market-table th,.top20-table th,.scan-table th{background:#18231a;color:#a9c39d;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.market-table th,.market-table td,.top20-table th,.top20-table td,.scan-table th,.scan-table td{padding:13px 11px;border-bottom:1px solid #26352a}
+.market-table tbody tr:hover,.top20-table tbody tr:hover,.scan-table tbody tr:hover{background:rgba(165,240,75,.045)}
+.market-tag,.top20-state,.state{border:1px solid #3a493b;border-radius:4px;background:#202b21;color:#c4d0c1;font-size:10px;font-weight:800;letter-spacing:.05em}
+.market-tag.buy,.market-tag.up,.top20-state.buy,.state.buy{background:rgba(105,196,76,.15);border-color:#477d39;color:#b8f28c}
+.market-tag.exit,.top20-state.exit,.state.exit{background:rgba(255,104,104,.12);border-color:#814343;color:#ff9c9c}
+.market-tag.early,.market-tag.surge,.top20-state.watch,.state.dip{background:rgba(214,181,109,.12);border-color:#77613a;color:#e7c98e}
+.top20-rank{color:var(--gold);font-family:'Barlow Condensed',Impact,sans-serif;font-size:18px}
+.top20-score{color:var(--green);font-weight:900}
+.top20-stock{color:var(--green);text-decoration:none;border-bottom:1px solid rgba(165,240,75,.35);border-radius:0;padding:3px 1px;background:transparent}
+.top20-stock:hover{color:#fff;background:transparent}
+.market-list{color:#d2dfd0;line-height:2}
+.market-list li::marker{color:var(--green)}
+.signal{border-left:3px solid var(--gold);padding:13px 15px;margin:13px 0;background:rgba(214,181,109,.045);border-radius:0 7px 7px 0}
+.signal.buy{border-color:var(--green);background:rgba(165,240,75,.045)}
+.signal.exit{border-color:var(--red);background:rgba(255,104,104,.04)}
+pre{border:1px solid #2d3c30!important;color:#c9e8b6}
+.warning{border-left-color:var(--gold);color:#dfcfaa}
+a{color:var(--green)}
+@media(max-width:700px){header{padding:24px 18px}main{padding:16px 12px 40px}.panel{padding:17px 13px;border-radius:11px}.chart{height:430px}.market-table th,.market-table td,.top20-table th,.top20-table td{padding:11px 9px}}
+
+.market-clock-panel{background:linear-gradient(115deg,rgba(25,42,24,.98),rgba(10,17,12,.98));border-color:rgba(165,240,75,.35)}
+.clock-topline,.clock-main{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.clock-kicker,.clock-label{font-size:10px;font-weight:900;letter-spacing:.16em;color:#a8c49a;text-transform:uppercase}
+.clock-status{padding:7px 11px;border:1px solid #526c42;border-radius:4px;color:#d2f3b0;font-size:10px;font-weight:900;letter-spacing:.12em}
+.clock-status.closed{border-color:#7b6338;color:#e7c98e}
+.clock-main{margin-top:18px}
+.clock-count{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(42px,8vw,68px);font-weight:900;line-height:1.05;letter-spacing:.04em;color:var(--green);font-variant-numeric:tabular-nums}
+.clock-detail{font-size:12px;color:var(--muted);margin-top:6px}
+.clock-side{min-width:180px;padding:13px 16px;border-left:1px solid rgba(165,240,75,.22)}
+.clock-side strong{display:block;font-family:'Barlow Condensed',Impact,sans-serif;font-size:24px;color:#f2f6ef;margin:5px 0}
+.clock-side span{font-size:12px;color:var(--muted)}
+@media(max-width:600px){.clock-side{border-left:0;border-top:1px solid rgba(165,240,75,.22);padding:12px 0 0;width:100%}}
+
+
+.momentum-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:15px}
+.momentum-card{background:linear-gradient(145deg,#1a281b,#101812);border:1px solid #354a35;border-radius:9px;padding:16px;min-width:0}
+.momentum-card:first-child{border-color:rgba(165,240,75,.55);box-shadow:inset 0 0 0 1px rgba(165,240,75,.08)}
+.momentum-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.momentum-rank{font-family:'Barlow Condensed',Impact,sans-serif;color:var(--gold);font-size:18px;font-weight:900}
+.momentum-symbol{font-family:'Barlow Condensed',Impact,sans-serif;font-size:32px;font-weight:900;letter-spacing:.04em;color:var(--green);margin:12px 0 2px}
+.momentum-setup{font-size:10px;font-weight:900;letter-spacing:.1em;color:#cce9b6}
+.momentum-price{font-size:22px;font-weight:800;margin:12px 0 3px}
+.momentum-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.momentum-stat{background:rgba(0,0,0,.18);padding:9px;border-radius:5px}
+.momentum-stat span{display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.momentum-stat strong{display:block;margin-top:4px;font-size:15px}
+.momentum-watch{font-size:11px;color:#d8c99f;margin-top:12px;line-height:1.5}
+.momentum-empty{grid-column:1/-1;padding:18px;border:1px dashed #40513f;border-radius:8px;color:var(--muted);text-align:center}
+@media(max-width:700px){.momentum-grid{grid-template-columns:1fr}.momentum-card{padding:14px}}
+
+</style></head>
+<body>
+<header><h1>Market Scanner Compass</h1><p>Market intelligence · momentum scans · alert-only trading desk</p></header>
+<main>
+<section class="panel market-clock-panel" id="market-countdown">
+<div class="clock-topline"><div><span class="clock-kicker">NYSE · NASDAQ · REGULAR SESSION</span><h2 style="margin:5px 0 0">MARKET COUNTDOWN</h2></div><span class="clock-status" id="market-clock-status">CONNECTING</span></div>
+<div class="clock-main"><div><div class="clock-label" id="market-clock-label">CHECKING MARKET HOURS</div><div class="clock-count" id="market-clock-count">--:--:--</div><div class="clock-detail" id="market-clock-detail">Syncing with Alpaca market calendar…</div></div><div class="clock-side"><div class="clock-label">NEXT MARKET EVENT</div><strong id="market-clock-next">—</strong><span id="market-clock-next-time">—</span></div></div>
+</section>
+
+<section class="panel" id="top-momentum">
+<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">TOP 3 MONEY MOVERS</h2><p class="muted">Short-term momentum leaders · 1m, 2m, 3m and 5m scans</p></div><span class="pill" id="momentum-updated">WAITING FOR SCANS</span></div>
+<div class="feed-note" id="momentum-status">Looking for fresh stocks showing upward price movement, stronger-than-usual volume and improving technical momentum. This is a watchlist, not an automatic entry signal.</div>
+<div class="momentum-grid" id="momentum-cards"><div class="momentum-empty">Waiting for completed short-term scans…</div></div>
+<p class="muted" style="margin-top:13px">Ranked from scanned Alpaca bars only; unscanned watchlist symbols are excluded. Candidates must have positive recent movement, at least 1.2× relative volume and a Compass score of 50+. A stock can reverse quickly. Check the chart, spreads and liquidity before acting; the scanner does not predict tops or place orders.</p>
+</section>
+
+<section class="panel" id="top20-opportunities">
+<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">TOP 20 STOCKS TO WATCH</h2><p class="muted">Ranked by Compass technical score · strongest current setups first</p></div><span class="pill" id="top20-updated">WAITING FOR SCANS</span></div>
+<div class="feed-note" id="top20-status">Building the watchlist as the market scanner completes batches. BUY means the scanner's technical conditions matched; WATCH means a setup is developing.</div>
+<div class="market-table-wrap"><table class="top20-table"><thead><tr><th>#</th><th>STOCK</th><th>STATUS</th><th>PRICE</th><th>5-BAR MOVE</th><th>VOL RATIO</th><th>RSI</th><th>TIMEFRAME</th><th>COMPASS SCORE</th></tr></thead><tbody id="top20-rows"><tr><td colspan="9" class="muted">Waiting for the first completed scan batches…</td></tr></tbody></table></div>
+<p class="muted" style="margin-top:12px">Scores rank technical conditions in the scanner's latest available data. They are not probabilities, guaranteed buy recommendations, or a substitute for checking the chart and liquidity. No orders are placed.</p>
+</section>
+<section class="panel">
+<div class="row"><span class="pill">CHART: <b id="selected-chart-symbol">SLGL</b></span><span class="pill">Alpaca market data</span><span class="pill">Manual trading only</span><span class="pill">1m–15m scans</span></div>
+<h2>Price chart</h2>
+<div class="row" style="margin-bottom:12px"><button class="active" data-interval="1" onclick="setIntervalView('1')">1 min</button><button data-interval="2" onclick="setIntervalView('2')">2 min</button><button data-interval="3" onclick="setIntervalView('3')">3 min</button><button data-interval="5" onclick="setIntervalView('5')">5 min</button><button data-interval="10" onclick="setIntervalView('10')">10 min</button><button data-interval="15" onclick="setIntervalView('15')">15 min</button></div>
+<div class="row" style="margin:-2px 0 12px"><span class="muted" style="font-weight:800;letter-spacing:.08em">CANDLE STYLE</span><button class="active" id="chart-style-standard" type="button" onclick="setChartStyle('standard')">Candles</button><button id="chart-style-heikin" type="button" onclick="setChartStyle('heikin')">Heikin-Ashi</button></div>
+<div class="chart" id="tv_chart"></div>
+<p class="muted" id="slgl-chart-status">Loading SLGL market data and Compass signal markers…</p>
+</section>
+<section class="panel" id="signal-dashboard">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">Multi-timeframe signal dashboard</h2><span class="pill">6 scans · 1m–15m</span></div>
+<p class="muted">Live scanner signals and TradingView alerts for the stock selected on the chart. Select any ticker to switch this dashboard.</p>
+<div class="table-wrap"><table class="scan-table" aria-label="Market Scanner Compass signal dashboard">
+<thead><tr><th>SCAN</th><th>EARLY SETUP</th><th>BUY</th><th>EXIT WATCH</th></tr></thead>
+<tbody>
+<tr data-dashboard-timeframe="1"><td><b>1 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="2"><td><b>2 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="3"><td><b>3 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="5"><td><b>5 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="10"><td><b>10 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+<tr data-dashboard-timeframe="15"><td><b>15 MIN</b></td><td><span class="state" data-dashboard-type="EARLY_DIP">WAITING</span></td><td><span class="state" data-dashboard-type="BUY">WAITING</span></td><td><span class="state" data-dashboard-type="EXIT">WAITING</span></td></tr>
+</tbody></table></div>
+<div class="feed-note" id="feed-status"><b>Waiting for first alert.</b> This dashboard updates when TradingView sends a webhook. Signals are alert-only; no trades are placed.</div>
+</section>
+<section class="panel" id="market-scanner">
+<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Compass Market Scanner</h2><p class="muted">US equities universe · high-volume shortlist · 1m / 2m / 3m / 5m / 10m / 15m</p></div><div class="row"><button type="button" id="enable-market-notifications" onclick="enableMarketNotifications()">Enable browser alerts</button><span class="pill" id="market-state">CONNECTING</span></div></div>
+<div class="market-grid">
+ <div class="market-metric"><span class="muted">Active US stocks</span><strong id="universe-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Full-universe rotation</span><strong id="rotation-time">—</strong></div>
+ <div class="market-metric"><span class="muted">Symbols in last batch</span><strong id="batch-count">—</strong></div>
+ <div class="market-metric"><span class="muted">Live scanner alerts</span><strong id="market-alert-count">0</strong></div>
+</div>
+<div class="feed-note" id="market-feed-status">Checking Alpaca connection. Add your Alpaca credentials to Railway to start scanning.</div>
+<h3>Market signals</h3>
+<div class="market-table-wrap"><table class="market-table"><thead><tr><th>STOCK</th><th>SIGNAL</th><th>TIMEFRAME</th><th>PRICE</th><th>MOVE (5 bars)</th><th>VOL RATIO</th><th>RSI</th><th>SCORE</th></tr></thead><tbody id="market-signal-rows"><tr><td colspan="8" class="muted">Waiting for scanner data…</td></tr></tbody></table></div>
+<div class="market-columns" style="margin-top:16px">
+ <div><b>High-volume shortlist</b><ol class="market-list" id="most-active-list"><li>Waiting for Alpaca data…</li></ol></div>
+ <div><b>Market movers shortlist</b><ol class="market-list" id="market-movers-list"><li>Waiting for Alpaca data…</li></ol></div>
+</div>
+<p class="muted" style="margin-top:14px">Signals are technical screening alerts, not predictions or guarantees. The scanner rotates through the active US-equity universe in batches; the rotation estimate shows how long a complete pass takes. Feed coverage depends on your Alpaca subscription. No orders are ever submitted.</p>
+</section>
+<section class="panel">
+<h2>Dip-to-reversal signal plan</h2>
+<div class="signal"><b>1. EARLY DIP WATCH</b><p class="muted">Early heads-up when RSI is at or below the oversold threshold (default 35), starts turning up, and price stops closing lower. This is a watch alert, not a buy signal.</p></div>
+<div class="signal buy"><b>2. CONFIRMED REVERSAL BUY</b><p class="muted">Requires all three confirmations on a completed candle: volume above its average and rising, RSI rising, and a bullish candle (close above open).</p></div>
+<div class="signal exit"><b>3. EXIT WATCH</b><p class="muted">Retains the EMA / RSI / MACD / volume momentum-loss condition as an alert to review a possible exit.</p></div>
+<p class="muted">Each signal is scanned on 1-, 2-, 3-, 5-, 10- and 15-minute intervals. Signals use completed candles to reduce intrabar repainting.</p>
+</section>
+<section class="grid">
+<div class="panel"><div class="muted">Scanner status</div><div class="metric">6 timeframes</div><p class="muted">Set the TradingView chart to 1 minute and add the companion Pine Script.</p></div>
+<div class="panel"><div class="muted">Reversal confirmation</div><div class="metric">All 3 required</div><p class="muted">Rising volume + rising RSI + bullish candle.</p></div>
+<div class="panel"><div class="muted">Alert choices</div><div class="metric">18 alert conditions</div><p class="muted">Early dip, confirmed BUY and EXIT WATCH across six timeframes.</p></div>
+</section>
+<section class="panel"><h2>Live webhook setup</h2>
+<p class="muted">Receiver endpoint: <code>/api/webhook?token=YOUR_SECRET</code>. Set the Railway environment variable <code>WEBHOOK_SECRET</code> before sending alerts. Expected alert message JSON:</p>
+<pre style="white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:8px">{"ticker":"{{ticker}}","timeframe":"1","signal":"BUY","price":"{{close}}"}</pre>
+<p class="muted">Allowed signals: EARLY_DIP, BUY, EXIT. Allowed timeframes: 1, 2, 3, 5, 10, 15.</p>
+</section>
+<section class="panel"><h2>Connect your TradingView alerts</h2>
+<ol><li>Open TradingView and load the stock you want alerts for.</li><li>Open the <b>Pine Editor</b> and paste in the updated <code>SLGL_COMPASS.pine</code> from this GitHub repository.</li><li>Save the script, then choose <b>Add to chart</b>.</li><li>Set the TradingView chart to <b>1 minute</b> so the scanner can monitor all six timeframes together.</li><li>Create alerts from the script's 18 conditions: <b>EARLY DIP</b>, <b>CONFIRMED BUY</b>, and <b>EXIT WATCH</b> for 1m, 2m, 3m, 5m, 10m and 15m. Choose <b>Once Per Bar Close</b>.</li><li>Choose TradingView app or email notifications, or configure a webhook if your TradingView plan and your own alert receiver support it.</li></ol>
+<p class="warning">The webhook receiver is now included, but it only displays alerts after a compatible alert source sends them. The website does not connect to Robinhood or place trades. Alerts are informational, may be delayed or miss moves, and are not financial advice. Test the conditions before relying on them.</p>
+</section>
+
+
+</main>
+<script>
+
+let marketClockTarget=null,marketClockIsOpen=false,marketClockData=null;
+function formatCountdown(ms){
+ const total=Math.max(0,Math.floor(ms/1000));
+ const days=Math.floor(total/86400),hours=Math.floor((total%86400)/3600),minutes=Math.floor((total%3600)/60),seconds=total%60;
+ const pad=n=>String(n).padStart(2,'0');
+ return (days?days+'d ':'')+pad(hours)+':'+pad(minutes)+':'+pad(seconds);
+}
+function paintMarketClock(){
+ if(!marketClockTarget)return;
+ const remaining=new Date(marketClockTarget).getTime()-Date.now();
+ document.getElementById('market-clock-count').textContent=formatCountdown(remaining);
+}
+async function refreshMarketClock(){
+ const status=document.getElementById('market-clock-status');
+ try{
+  const response=await fetch('/api/market/clock',{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Market clock unavailable');
+  marketClockData=data;marketClockIsOpen=Boolean(data.is_open);
+  marketClockTarget=marketClockIsOpen?data.next_close:data.next_open;
+  const targetDate=new Date(marketClockTarget);
+  status.textContent=marketClockIsOpen?'MARKET OPEN':'MARKET CLOSED';
+  status.className='clock-status'+(marketClockIsOpen?'':' closed');
+  document.getElementById('market-clock-label').textContent=marketClockIsOpen?'TIME LEFT TO TRADE':'MARKET OPENS IN';
+  document.getElementById('market-clock-detail').textContent=marketClockIsOpen?'Countdown to today’s regular-session close.':'Countdown to the next regular-session opening bell.';
+  document.getElementById('market-clock-next').textContent=marketClockIsOpen?'CLOSING BELL':'MARKET OPENS';
+  document.getElementById('market-clock-next-time').textContent=targetDate.toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  paintMarketClock();
+ }catch(error){
+  status.textContent='CLOCK UNAVAILABLE';status.className='clock-status closed';
+  document.getElementById('market-clock-label').textContent='MARKET HOURS NOT LOADED';
+  document.getElementById('market-clock-count').textContent='--:--:--';
+  document.getElementById('market-clock-detail').textContent=error.message;
+  document.getElementById('market-clock-next').textContent='—';
+  document.getElementById('market-clock-next-time').textContent='Check Alpaca credentials and connection.';
+ }
+}
+setInterval(paintMarketClock,1000);
+refreshMarketClock();
+setInterval(refreshMarketClock,60000);
+
+let tvInterval='1';
+let chartStyle='standard';
+let selectedChartSymbol='SLGL';
+let slglChart=null, slglCandleSeries=null, slglVolumeSeries=null;
+let slglBars=[];
+function initSlglChart(){
+ const box=document.getElementById('tv_chart');
+ if(!window.LightweightCharts){document.getElementById('slgl-chart-status').textContent='Chart library did not load. Refresh the page to retry.';return;}
+ slglChart=LightweightCharts.createChart(box,{width:box.clientWidth,height:box.clientHeight,layout:{background:{color:'#090e0a'},textColor:'#c8d8c7'},grid:{vertLines:{color:'#17251a'},horzLines:{color:'#17251a'}},rightPriceScale:{borderColor:'#344735'},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal},timeScale:{borderColor:'#334155',timeVisible:true,secondsVisible:false,barSpacing:8,rightOffset:3,minBarSpacing:5}});
+ slglCandleSeries=slglChart.addCandlestickSeries({upColor:'#a5f04b',downColor:'#f06464',borderUpColor:'#a5f04b',borderDownColor:'#f06464',wickUpColor:'#a5f04b',wickDownColor:'#f06464'});
+ slglVolumeSeries=slglChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',scaleMargins:{top:0.82,bottom:0}});
+ slglChart.timeScale().fitContent();
+ if(window.ResizeObserver){new ResizeObserver(()=>slglChart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box);}
+}
+function setIntervalView(v){tvInterval=v;document.querySelectorAll('[data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===v));loadSlglChart();}
+function setChartStyle(style){
+ chartStyle=style==='heikin'?'heikin':'standard';
+ document.getElementById('chart-style-standard').classList.toggle('active',chartStyle==='standard');
+ document.getElementById('chart-style-heikin').classList.toggle('active',chartStyle==='heikin');
+ loadSlglChart();
+}
+function toHeikinAshi(bars){
+ let previousOpen=null,previousClose=null;
+ return bars.map(bar=>{
+  const close=(bar.open+bar.high+bar.low+bar.close)/4;
+  const open=previousOpen===null?(bar.open+bar.close)/2:(previousOpen+previousClose)/2;
+  const ha={time:bar.time,open,high:Math.max(bar.high,open,close),low:Math.min(bar.low,open,close),close};
+  previousOpen=open;previousClose=close;
+  return ha;
+ });
+}
+function selectChartStock(symbol){const clean=String(symbol||'').toUpperCase();if(!/^[A-Z][A-Z0-9.-]{0,9}$/.test(clean))return;selectedChartSymbol=clean;document.getElementById('selected-chart-symbol').textContent=clean;loadSlglChart();refreshMultiTimeframeDashboard();document.getElementById('tv_chart').scrollIntoView({behavior:'smooth',block:'center'});}
+async function loadSlglChart(){
+ const status=document.getElementById('slgl-chart-status');
+ try{
+  if(!slglChart)initSlglChart();
+  if(!slglCandleSeries)return;
+  const [barResponse,signalResponse]=await Promise.all([fetch('/api/chart/bars?symbol='+encodeURIComponent(selectedChartSymbol)+'&timeframe='+tvInterval,{cache:'no-store'}),fetch('/api/signals?symbol='+encodeURIComponent(selectedChartSymbol),{cache:'no-store'})]);
+  const barData=await barResponse.json();
+  if(!barResponse.ok)throw new Error(barData.error||'Chart data unavailable');
+  const signalData=signalResponse.ok?await signalResponse.json():{signals:{}};
+  slglBars=barData.bars||[];
+  const displayBars=chartStyle==='heikin'?toHeikinAshi(slglBars):slglBars;
+  slglCandleSeries.setData(displayBars);
+  slglVolumeSeries.setData(slglBars.map((b,i)=>({time:b.time,value:b.volume,color:displayBars[i].close>=displayBars[i].open?'rgba(165,240,75,0.35)':'rgba(240,100,100,0.35)'})));
+  const markers=[];
+  for(const item of Object.values(signalData.signals||{})){
+   const eventTime=Math.floor((item.receivedAt||0)/1000);
+   let nearest=null;
+   for(const bar of slglBars){if(bar.time<=eventTime)nearest=bar;else break;}
+   if(!nearest)continue;
+   const isBuy=item.signal==='BUY',isExit=item.signal==='EXIT';
+   markers.push({time:nearest.time,position:isExit?'aboveBar':'belowBar',color:isBuy?'#22c55e':isExit?'#ef4444':'#f59e0b',shape:isBuy?'arrowUp':isExit?'arrowDown':'circle',text:(isBuy?'BUY':isExit?'EXIT':'EARLY DIP')+' '+item.timeframe+'m'});
+  }
+  markers.sort((a,b)=>a.time-b.time);
+  slglCandleSeries.setMarkers(markers);
+  const visibleBars=tvInterval==='1'?60:tvInterval==='2'?55:tvInterval==='3'?50:tvInterval==='5'?45:40;
+  const endIndex=slglBars.length;
+  slglChart.timeScale().setVisibleLogicalRange({from:Math.max(0,endIndex-visibleBars),to:endIndex+4});
+  status.textContent=selectedChartSymbol+' '+(chartStyle==='heikin'?'Heikin-Ashi':'standard candlestick')+' chart loaded from Alpaca '+String(barData.feed||'').toUpperCase()+'. Showing '+slglBars.length+' candles and '+markers.length+' recent webhook signal markers.';
+ }catch(error){status.textContent='SLGL chart: '+error.message;}
+}
+initSlglChart();
+loadSlglChart();
+setInterval(loadSlglChart,30000);
+async function refreshMultiTimeframeDashboard(){
+ const ticker=selectedChartSymbol;
+ const cells=document.querySelectorAll('[data-dashboard-timeframe]');
+ document.getElementById('signal-dashboard').querySelector('h2').textContent='Multi-timeframe signal dashboard · '+ticker;
+ try{
+  const [marketResponse,webhookResponse]=await Promise.all([
+   fetch('/api/market/signals',{cache:'no-store'}),
+   fetch('/api/signals?symbol='+encodeURIComponent(ticker),{cache:'no-store'})
+  ]);
+  const marketData=marketResponse.ok?await marketResponse.json():{signals:[]};
+  const webhookData=webhookResponse.ok?await webhookResponse.json():{signals:{}};
+  const marketItems=(marketData.signals||[]).filter(x=>x.symbol===ticker);
+  const webhookItems=Object.values(webhookData.signals||{});
+  for(const row of cells){
+   const tf=String(row.dataset.dashboardTimeframe);
+   const candidates=marketItems.filter(x=>String(x.timeframe)===tf);
+   const webhooks=webhookItems.filter(x=>String(x.timeframe)===tf);
+   const findLatest=(items)=>items.sort((a,b)=>Date.parse(b.receivedAt||0)-Date.parse(a.receivedAt||0))[0];
+   const latestFor=(kind)=>{
+    const webhook=findLatest(webhooks.filter(x=>x.signal===kind));
+    if(webhook)return {label:kind==='EARLY_DIP'?'EARLY DIP':kind,source:'TRADINGVIEW'};
+    const scannerTypes=kind==='EARLY_DIP'?['EARLY_BREAKOUT','MOMENTUM_SURGE']:kind==='BUY'?['BUY']:['EXIT'];
+    const scanner=findLatest(candidates.filter(x=>scannerTypes.includes(x.type)));
+    return scanner?{label:scanner.label||scanner.type,source:'MARKET SCANNER'}:null;
+   };
+   for(const kind of ['EARLY_DIP','BUY','EXIT']){
+    const cell=row.querySelector('[data-dashboard-type="'+kind+'"]');
+    const result=latestFor(kind);
+    cell.textContent=result?result.label:'WAITING';
+    cell.className='state'+(kind==='BUY'&&result?' buy':kind==='EXIT'&&result?' exit':kind==='EARLY_DIP'&&result?' dip':'');
+    cell.title=result?'Source: '+result.source:'No '+kind+' signal for '+ticker+' on '+tf+'m';
+   }
+  }
+  document.getElementById('feed-status').innerHTML='<b>'+ticker+' dashboard updated.</b> Combines scanner signals for all scanned stocks with matching TradingView webhook alerts. No orders are placed.';
+ }catch(error){
+  document.getElementById('feed-status').textContent='Could not refresh '+ticker+' dashboard: '+error.message;
+ }
+}
+refreshMultiTimeframeDashboard();
+setInterval(refreshMultiTimeframeDashboard,30000);
+
+let firstMarketLoad=true;
+const seenMarketAlerts=new Set();
+async function enableMarketNotifications(){
+ if(!('Notification' in window)){alert('This browser does not support desktop notifications.');return;}
+ const permission=await Notification.requestPermission();
+ document.getElementById('enable-market-notifications').textContent=permission==='granted'?'Browser alerts enabled':'Browser alerts not enabled';
+}
+function escapeMarket(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function refreshMarketScanner(){
+ try{
+  const results=await Promise.all([fetch('/api/market/status',{cache:'no-store'}),fetch('/api/market/signals',{cache:'no-store'})]);
+  if(!results[0].ok||!results[1].ok)throw new Error('Scanner API unavailable');
+  const s=await results[0].json(),d=await results[1].json(),items=d.signals||[];
+  document.getElementById('market-state').textContent=s.configured?(s.lastError?'DATA ISSUE':'SCANNING'):'NEEDS ALPACA KEYS';
+  document.getElementById('universe-count').textContent=s.universeCount?s.universeCount.toLocaleString():'—';
+  document.getElementById('rotation-time').textContent=s.estimatedFullRotationMinutes?Math.ceil(s.estimatedFullRotationMinutes)+' min':'—';
+  document.getElementById('batch-count').textContent=s.lastBatchSymbols||0;
+  document.getElementById('market-alert-count').textContent=items.length;
+  const status=document.getElementById('market-feed-status');
+  if(!s.configured)status.innerHTML='<b>Alpaca connection not configured.</b> Add APCA_API_KEY_ID and APCA_API_SECRET_KEY in Railway Variables. Set ALPACA_DATA_FEED=iex. Then redeploy.';
+  else if(s.lastError)status.textContent='Scanner issue: '+s.lastError;
+  else if(!s.lastCycleAt)status.textContent='Credentials found. Waiting for the first completed scan batch…';
+  else status.textContent='Connected to Alpaca ('+s.feed.toUpperCase()+'). Last batch: '+new Date(s.lastCycleAt).toLocaleTimeString()+'. Scanning '+s.lastBatchSymbols+' symbols in the latest batch; estimated full rotation '+Math.ceil(s.estimatedFullRotationMinutes||0)+' minutes.';
+  items.forEach(x=>{
+   const key=[x.symbol,x.type,x.timeframe,x.receivedAt].join(':');
+   if(!seenMarketAlerts.has(key)){
+    if(!firstMarketLoad&&'Notification' in window&&Notification.permission==='granted'){
+     try{new Notification('Compass: '+(x.label||x.type)+' — '+x.symbol,{body:x.timeframe+'m · $'+Number(x.price).toFixed(2)+' · score '+x.score+'/100'});}catch(_){}
+    }
+    seenMarketAlerts.add(key);
+   }
+  });
+  firstMarketLoad=false;
+  const rows=document.getElementById('market-signal-rows');
+  rows.innerHTML=items.length?items.slice(0,100).map(x=>{
+   const cls=x.type==='BUY'||x.type==='UPTREND'?'buy':x.type==='EXIT'?'exit':x.type==='MOMENTUM_SURGE'?'surge':'early';
+   return '<tr><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="market-tag '+cls+'">'+escapeMarket(x.label||x.type)+'</span></td><td>'+x.timeframe+'m</td><td>$'+Number(x.price).toFixed(2)+'</td><td>'+Number(x.change5).toFixed(2)+'%</td><td>'+Number(x.volumeRatio).toFixed(2)+'x</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td><b>'+x.score+'/100</b></td></tr>';
+  }).join(''):'<tr><td colspan="8" class="muted">No new signals yet. Scanner will populate this table as batches complete.</td></tr>';
+  document.getElementById('most-active-list').innerHTML=(s.shortlist&&s.shortlist.mostActive||[]).slice(0,20).map(x=>'<li><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x)+'</button></li>').join('')||'<li>No shortlist data yet</li>';
+  document.getElementById('market-movers-list').innerHTML=(s.shortlist&&s.shortlist.movers||[]).slice(0,20).map(x=>'<li><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x)+'</button></li>').join('')||'<li>No movers data yet</li>';
+ }catch(e){document.getElementById('market-feed-status').textContent='Could not load market scanner status: '+e.message;}
+}
+refreshMarketScanner();
+setInterval(refreshMarketScanner,30000);
+
+async function refreshTopMomentum(){
+ try{
+  const response=await fetch('/api/market/momentum',{cache:'no-store'});
+  if(!response.ok)throw new Error('Momentum API unavailable');
+  const data=await response.json(),items=data.stocks||[];
+  const cards=document.getElementById('momentum-cards');
+  document.getElementById('momentum-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  document.getElementById('momentum-status').textContent=items.length
+   ? 'Found '+items.length+' qualifying short-term momentum '+(items.length===1?'candidate':'candidates')+'. Rankings refresh as new batches are scanned; a missing slot means the scanner has not found another setup meeting the filters.'
+   : 'No qualifying short-term momentum leaders right now. This can happen while scans are warming up, when the market is quiet, or when candidates fail the momentum filters.';
+  cards.innerHTML=items.length?items.map((x,i)=>{
+   const price=x.price==null?'—':'$'+Number(x.price).toFixed(2);
+   const move=(Number(x.change5)>0?'+':'')+Number(x.change5).toFixed(2)+'%';
+   const risk=x.exitRisk==='ELEVATED'?'Elevated — watch for exhaustion':'Normal — still monitor for reversals';
+   const setup=escapeMarket(x.setup||'BUILDING MOMENTUM');
+   const age=x.ageSeconds<60?x.ageSeconds+'s ago':Math.floor(x.ageSeconds/60)+'m ago';
+   return '<article class="momentum-card"><div class="momentum-card-top"><span class="momentum-rank">#'+(i+1)+' MOMENTUM</span><span class="top20-state '+(x.signal==='BUY'?'buy':'watch')+'">'+escapeMarket(x.signal||'WATCH')+'</span></div><button type="button" class="top20-stock momentum-symbol" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button><div class="momentum-setup">'+setup+'</div><div class="momentum-price">'+price+'</div><div class="muted">'+(x.timeframe||'—')+' minute scan · updated '+age+'</div><div class="momentum-stats"><div class="momentum-stat"><span>5-bar move</span><strong>'+move+'</strong></div><div class="momentum-stat"><span>Relative volume</span><strong>'+Number(x.volumeRatio).toFixed(2)+'×</strong></div><div class="momentum-stat"><span>RSI</span><strong>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</strong></div><div class="momentum-stat"><span>Compass score</span><strong>'+x.score+'/100</strong></div></div><div class="momentum-watch">Reversal watch: '+risk+'</div></article>';
+  }).join(''):'<div class="momentum-empty">No qualifying stocks yet. The scanner will show up to three when fresh short-term setups meet the filters.</div>';
+ }catch(e){document.getElementById('momentum-status').textContent='Could not load Top 3 Money Movers: '+e.message;}
+}
+refreshTopMomentum();
+setInterval(refreshTopMomentum,30000);
+
+async function refreshTop20(){
+ try{
+  const response=await fetch('/api/market/top20',{cache:'no-store'});
+  if(!response.ok)throw new Error('Top 20 API unavailable');
+  const data=await response.json(),items=data.opportunities||[];
+  const rows=document.getElementById('top20-rows');
+  document.getElementById('top20-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  const seeded=items.filter(x=>x.source==='ALPACA WATCHLIST').length;
+  document.getElementById('top20-status').textContent=items.length
+   ? 'Showing '+items.length+' opportunities. '+(seeded?seeded+' names are seeded from Alpaca Most Active/Market Movers and marked WATCHLIST until technical bars are scanned. ':'All displayed names have technical scan data. ')+'The list refreshes as new batches are processed.'
+   : 'No candidates yet. Check Alpaca credentials and scanner status; the market may also be closed.';
+  rows.innerHTML=items.length?items.map((x,i)=>{
+   const state=String(x.signal||'WATCH').toLowerCase();
+   const price=x.price==null?'—':'$'+Number(x.price).toFixed(2);
+   const move=x.change5==null?'—':Number(x.change5).toFixed(2)+'%';
+   const volume=x.volumeRatio==null?'—':Number(x.volumeRatio).toFixed(2)+'x';
+   const timeframe=x.timeframe==null?'SCANNING':x.timeframe+'m';
+   const score=x.score==null?'SCANNING':x.score+'/100';
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for Alpaca shortlist data or completed scan batches.</td></tr>';
+ }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
+}
+refreshTop20();
+setInterval(refreshTop20,30000);
+</script>
+</body></html>
