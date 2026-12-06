@@ -10,6 +10,7 @@ const TIMEFRAMES = [1, 2, 3, 5, 10, 15];
 const EXCHANGES = new Set(['NYSE', 'NASDAQ', 'AMEX', 'ARCA', 'NYSEARCA', 'BATS']);
 const SIGNALS = new Map();
 const OPPORTUNITIES = new Map();
+const SHORT_TERM_MOMENTUM = new Map();
 const emitted = new Map();
 let symbols = [];
 let cursor = 0;
@@ -173,6 +174,11 @@ async function scanBatch() {
       const result=analyze(symbol,rows,timeframe);
       if(!result)continue;
       const candidate={...result, receivedAt:new Date().toISOString()};
+      // Keep short-term candidates separately so the momentum board is based
+      // only on fresh 1/2/3/5-minute technical scans, not watchlist seeds.
+      if ([1,2,3,5].includes(timeframe)) {
+        SHORT_TERM_MOMENTUM.set(symbol + ':' + timeframe, candidate);
+      }
       const previous=OPPORTUNITIES.get(symbol);
       const candidateIsBuy=result.signals.some(signal=>signal.type==='BUY');
       const previousIsBuy=previous && previous.signals.some(signal=>signal.type==='BUY');
@@ -187,6 +193,7 @@ async function scanBatch() {
   const cutoff=Date.now()-24*60*60*1000;
   for(const [key,value] of SIGNALS) if(Date.parse(value.receivedAt)<cutoff) SIGNALS.delete(key);
   for(const [key,value] of OPPORTUNITIES) if(Date.parse(value.receivedAt)<Date.now()-2*60*60*1000) OPPORTUNITIES.delete(key);
+  for(const [key,value] of SHORT_TERM_MOMENTUM) if(Date.parse(value.receivedAt)<Date.now()-15*60*1000) SHORT_TERM_MOMENTUM.delete(key);
   for(const [key,value] of emitted) if(value<cutoff) emitted.delete(key);
   return {symbolsInUniverse:symbols.length,batchSize:batch.length,symbolsWithBars:scanned,newAlerts:alerts};
 }
@@ -210,6 +217,33 @@ function status() {
 function getSignals() {
   return [...SIGNALS.values()].sort((a,b)=>b.score-a.score || Date.parse(b.receivedAt)-Date.parse(a.receivedAt));
 }
+
+function getTopMomentum(limit=3) {
+  const max=Math.max(1,Math.min(3,Number(limit)||3));
+  const latestBySymbol=new Map();
+  const now=Date.now();
+  for(const item of SHORT_TERM_MOMENTUM.values()) {
+    // Freshness is measured from the market bar timestamp, not merely the
+    // time the server fetched it; this prevents stale after-hours bars posing
+    // as live momentum.
+    const age=now-Date.parse(item.barTime);
+    if(!Number.isFinite(age) || age>10*60*1000 || age< -60*1000 || item.change5<=0 || item.volumeRatio<1.2 || item.score<50) continue;
+    if(item.rsi!==null && item.rsi>78) continue;
+    if(item.signals.some(signal=>signal.type==='EXIT')) continue;
+    const setup=item.signals.some(signal=>signal.type==='EARLY_BREAKOUT' || signal.type==='MOMENTUM_SURGE')
+      ? 'EARLY MOMENTUM'
+      : item.signals.some(signal=>signal.type==='BUY') ? 'CONFIRMED MOMENTUM' : 'BUILDING MOMENTUM';
+    const exitRisk=(item.rsi!==null && item.rsi>=72) || item.signals.some(signal=>signal.type==='EXIT') ? 'ELEVATED' : 'NORMAL';
+    const signal=item.signals.some(signal=>signal.type==='BUY') ? 'BUY' : 'WATCH';
+    const candidate={...item,setup,signal,exitRisk,ageSeconds:Math.max(0,Math.round(age/1000)),source:'SHORT-TERM TECHNICAL SCAN'};
+    const previous=latestBySymbol.get(item.symbol);
+    if(!previous || candidate.score>previous.score || (candidate.score===previous.score && candidate.timeframe<previous.timeframe)) latestBySymbol.set(item.symbol,candidate);
+  }
+  return [...latestBySymbol.values()]
+    .sort((a,b)=>b.score-a.score || b.volumeRatio-a.volumeRatio || b.change5-a.change5)
+    .slice(0,max);
+}
+
 function getTopOpportunities(limit=20) {
   const max=Math.max(1,Math.min(20,Number(limit)||20));
   const ranked=[...OPPORTUNITIES.values()]
@@ -240,4 +274,4 @@ function start() {
   const refresh=setInterval(()=>refreshUniverse().catch(e=>{lastError=e.message;}),6*60*60*1000);
   if(typeof refresh.unref==='function')refresh.unref();
 }
-module.exports={start,status,getSignals,getTopOpportunities,scanBatch};
+module.exports={start,status,getSignals,getTopOpportunities,getTopMomentum,scanBatch};

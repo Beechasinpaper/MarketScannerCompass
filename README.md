@@ -10,6 +10,8 @@ SLGL Compass plus a market-wide, alert-only US-equity scanner.
 - Builds 1-, 2-, 3-, 5-, 10- and 15-minute signals from Alpaca one-minute bars.
 - Flags EARLY BREAKOUT, CONFIRMED BUY, UPTREND RIDER, EXIT WATCH and MOMENTUM SURGE conditions.
 - Maintains separate Alpaca most-active and market-mover shortlists.
+- Adds a dedicated Top 3 Money Movers board for fresh (bar timestamp within 10 minutes) 1/2/3/5-minute momentum candidates, ranked from scanned technical bars only; unscanned shortlist seeds are excluded.
+- Filters the momentum board for positive recent movement, relative volume of at least 1.2x, Compass score of at least 50, no active EXIT condition, and RSI not above 78; flags elevated RSI as a reversal-watch warning.
 - Displays signal strength scores (0–100) for ranking setups, not as a prediction or guarantee.
 - Never places, changes, or cancels orders.
 
