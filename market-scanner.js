@@ -7,6 +7,7 @@ const FEED = process.env.ALPACA_DATA_FEED || 'iex';
 const BATCH_SIZE = Math.max(20, Math.min(100, Number(process.env.SCANNER_BATCH_SIZE || 80)));
 const INTERVAL_MS = Math.max(30000, Number(process.env.SCANNER_INTERVAL_MS || 60000));
 const TIMEFRAMES = [1, 2, 3, 5, 10, 15];
+const MIN_STOCK_PRICE = 20;
 const EXCHANGES = new Set(['NYSE', 'NASDAQ', 'AMEX', 'ARCA', 'NYSEARCA', 'BATS']);
 const SIGNALS = new Map();
 const OPPORTUNITIES = new Map();
@@ -53,8 +54,24 @@ async function refreshShortlists() {
     getJson(API + '/v1beta1/screener/stocks/most-actives?by=volume&top=50'),
     getJson(API + '/v1beta1/screener/stocks/movers?top=50')
   ]);
-  if (active.status === 'fulfilled') mostActive = (active.value.most_actives || []).map(x => x.symbol).filter(Boolean);
-  if (move.status === 'fulfilled') movers = [...(move.value.gainers || []), ...(move.value.losers || [])].map(x => x.symbol).filter(Boolean);
+  const activeSymbols = active.status === 'fulfilled' ? (active.value.most_actives || []).map(x => x.symbol).filter(Boolean) : [];
+  const moverSymbols = move.status === 'fulfilled' ? [...(move.value.gainers || []), ...(move.value.losers || [])].map(x => x.symbol).filter(Boolean) : [];
+  const candidates = [...new Set([...activeSymbols, ...moverSymbols])];
+  if (!candidates.length) { mostActive = []; movers = []; return; }
+  try {
+    const params = new URLSearchParams({symbols:candidates.join(','),feed:FEED});
+    const data = await getJson(API + '/v2/stocks/trades/latest?' + params.toString());
+    const trades = data.trades || {};
+    const eligible = new Set(Object.entries(trades)
+      .filter(([, trade]) => Number(trade && trade.p) >= MIN_STOCK_PRICE)
+      .map(([symbol]) => symbol));
+    mostActive = activeSymbols.filter(symbol => eligible.has(symbol));
+    movers = moverSymbols.filter(symbol => eligible.has(symbol));
+  } catch (error) {
+    // Fail closed: do not seed either watchlist when current prices cannot be verified.
+    mostActive = [];
+    movers = [];
+  }
 }
 async function fetchBars(batch) {
   const start = new Date(Date.now() - 400 * 60000).toISOString();
@@ -169,6 +186,8 @@ async function scanBatch() {
   for(const symbol of batch){
     const rows=bars[symbol]||[];
     if(rows.length<25) continue;
+    // Hard floor: exclude stocks trading below the configured minimum price.
+    if(Number(rows[rows.length-1].c)<MIN_STOCK_PRICE) continue;
     scanned++;
     for(const timeframe of TIMEFRAMES){
       const result=analyze(symbol,rows,timeframe);
@@ -202,6 +221,7 @@ function status() {
     enabled:process.env.SCANNER_ENABLED!=='false',
     configured:configured(),
     feed:FEED,
+    minimumStockPrice:MIN_STOCK_PRICE,
     universeCount:symbols.length,
     batchSize:BATCH_SIZE,
     estimatedFullRotationMinutes:symbols.length?Math.ceil(symbols.length/BATCH_SIZE)*INTERVAL_MS/60000:null,
