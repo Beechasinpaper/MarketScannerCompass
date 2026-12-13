@@ -406,7 +406,73 @@ async function refreshTopMomentum(){
    const risk=x.exitRisk==='ELEVATED'?'Elevated — watch for exhaustion':'Normal — still monitor for reversals';
    const setup=escapeMarket(x.setup||'BUILDING MOMENTUM');
    const age=x.ageSeconds<60?x.ageSeconds+'s ago':Math.floor(x.ageSeconds/60)+'m ago';
-   return '<article class="momentum-card"><div class="momentum-card-top"><span class="momentum-rank">#'+(i+1)+' MOMENTUM</span><span class="top20-state '+(x.signal==='BUY'?'buy':'watch')+'">'+escapeMarket(x.signal||'WATCH')+'</span></div><button type="button" class="top20-stock momentum-symbol" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button><div class="momentum-setup">'+setup+'</div><div class="momentum-price">'+price+'</div><div class="muted">'+(x.timeframe||'—')+' minute scan · updated '+age+'</div><div class="momentum-stats"><div class="momentum-stat"><span>5-bar move</span><strong>'+move+'</strong></div><div class="momentum-stat"><span>Relative volume</span><strong>'+Number(x.volumeRatio).toFixed(2)+'×</strong></div><div class="momentum-stat"><span>RSI</span><strong>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</strong></div><div class="momentum-stat"><span>Compass score</span><strong>'+x.score+'/100</strong></div></div><div class="momentum-watch">Reversal watch: '+risk+'</div></article>';
+   return '<article class="momentum-card"><div class="momentum-card-top"><span class="momentum-rank">#'+(i+1)+' MOMENTUM</span><span class="top20-state '+(x.signal==='BUY'?'buy':'watch')+'">'+escapeMarket(x.signal||'WATCH')+'</span></div><button type="button" class="top20-stock momentum-symbol" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button><div class="momentum-setup">'+setup+'</div><div class="momentum-price">'+price+'</div><div class="muted">'+(x.timeframe||'—')+' minute scan · updated '+age+'</div><div class="momentum-stats"><div class="momentum-stat"><span>5-bar move</span><strong>'+move+'</strong></div><div class="momentum-stat"><span>Relative volume</span><strong>'+Number(x.volumeRatio).toFixed(2)+'×</strong></div><div class="momentum-stat"><span>RSI</span><strong>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</strong></div><div class="momentum-stat"><span>Compass score</span><strong>'+x.score+'/100</strong></div><div class="momentum-stat"><span>TAKE PROFIT (TP)</span><strong style="color:var(--green)">'+(x.takeProfit==null?'—':'
+  }).join(''):'<div class="momentum-empty">No qualifying stocks yet. The scanner will show up to three when fresh short-term setups meet the filters.</div>';
+ }catch(e){document.getElementById('momentum-status').textContent='Could not load Top 3 Money Movers: '+e.message;}
+}
+refreshTopMomentum();
+setInterval(refreshTopMomentum,30000);
+
+async function refreshTop20(){
+ try{
+  const response=await fetch('/api/market/top20',{cache:'no-store'});
+  if(!response.ok)throw new Error('Top 20 API unavailable');
+  const data=await response.json(),items=data.opportunities||[];
+  const rows=document.getElementById('top20-rows');
+  document.getElementById('top20-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  const seeded=items.filter(x=>x.source==='ALPACA WATCHLIST').length;
+  document.getElementById('top20-status').textContent=items.length
+   ? 'Showing '+items.length+' opportunities. '+(seeded?seeded+' names are seeded from Alpaca Most Active/Market Movers and marked WATCHLIST until technical bars are scanned. ':'All displayed names have technical scan data. ')+'The list refreshes as new batches are processed.'
+   : 'No candidates yet. Check Alpaca credentials and scanner status; the market may also be closed.';
+  rows.innerHTML=items.length?items.map((x,i)=>{
+   const state=String(x.signal||'WATCH').toLowerCase();
+   const price=x.price==null?'—':'$'+Number(x.price).toFixed(2);
+   const move=x.change5==null?'—':Number(x.change5).toFixed(2)+'%';
+   const volume=x.volumeRatio==null?'—':Number(x.volumeRatio).toFixed(2)+'x';
+   const timeframe=x.timeframe==null?'SCANNING':x.timeframe+'m';
+   const score=x.score==null?'SCANNING':x.score+'/100';
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for Alpaca shortlist data or completed scan batches.</td></tr>';
+ }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
+}
+refreshTop20();
+setInterval(refreshTop20,30000);
+</script>
+</body></html>
++Number(x.takeProfit).toFixed(2))+'</strong></div><div class="momentum-stat"><span>STOP LOSS (SL)</span><strong style="color:var(--red)">'+(x.stopLoss==null?'—':'
+  }).join(''):'<div class="momentum-empty">No qualifying stocks yet. The scanner will show up to three when fresh short-term setups meet the filters.</div>';
+ }catch(e){document.getElementById('momentum-status').textContent='Could not load Top 3 Money Movers: '+e.message;}
+}
+refreshTopMomentum();
+setInterval(refreshTopMomentum,30000);
+
+async function refreshTop20(){
+ try{
+  const response=await fetch('/api/market/top20',{cache:'no-store'});
+  if(!response.ok)throw new Error('Top 20 API unavailable');
+  const data=await response.json(),items=data.opportunities||[];
+  const rows=document.getElementById('top20-rows');
+  document.getElementById('top20-updated').textContent=items.length?'UPDATED '+new Date(data.updatedAt).toLocaleTimeString():'WAITING FOR SCANS';
+  const seeded=items.filter(x=>x.source==='ALPACA WATCHLIST').length;
+  document.getElementById('top20-status').textContent=items.length
+   ? 'Showing '+items.length+' opportunities. '+(seeded?seeded+' names are seeded from Alpaca Most Active/Market Movers and marked WATCHLIST until technical bars are scanned. ':'All displayed names have technical scan data. ')+'The list refreshes as new batches are processed.'
+   : 'No candidates yet. Check Alpaca credentials and scanner status; the market may also be closed.';
+  rows.innerHTML=items.length?items.map((x,i)=>{
+   const state=String(x.signal||'WATCH').toLowerCase();
+   const price=x.price==null?'—':'$'+Number(x.price).toFixed(2);
+   const move=x.change5==null?'—':Number(x.change5).toFixed(2)+'%';
+   const volume=x.volumeRatio==null?'—':Number(x.volumeRatio).toFixed(2)+'x';
+   const timeframe=x.timeframe==null?'SCANNING':x.timeframe+'m';
+   const score=x.score==null?'SCANNING':x.score+'/100';
+   return '<tr><td class="top20-rank">'+(i+1)+'</td><td><button type="button" class="top20-stock" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button></td><td><span class="top20-state '+state+'">'+escapeMarket(x.signal)+'</span><div class="muted">'+escapeMarket(x.source||'TECHNICAL SCAN')+'</div></td><td>'+price+'</td><td>'+move+'</td><td>'+volume+'</td><td>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</td><td>'+timeframe+'</td><td class="top20-score">'+score+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">No candidates yet — waiting for Alpaca shortlist data or completed scan batches.</td></tr>';
+ }catch(e){document.getElementById('top20-status').textContent='Could not load Top 20 list: '+e.message;}
+}
+refreshTop20();
+setInterval(refreshTop20,30000);
+</script>
+</body></html>
++Number(x.stopLoss).toFixed(2))+'</strong></div></div><div class="momentum-watch">ATR-based estimate · '+(x.riskReward||'—')+':1 reward/risk. Reversal watch: '+risk+'</div></article>';
   }).join(''):'<div class="momentum-empty">No qualifying stocks yet. The scanner will show up to three when fresh short-term setups meet the filters.</div>';
  }catch(e){document.getElementById('momentum-status').textContent='Could not load Top 3 Money Movers: '+e.message;}
 }
