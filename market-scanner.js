@@ -133,6 +133,11 @@ function analyze(symbol, rows, timeframe) {
   const bullish=fast!==null && slow!==null && fast>slow && last.c>fast;
   const rising=last.c>prev.c && strength!==null && strength>(rsi(closes.slice(0,-1)) ?? 0);
   const change5=bars.length>5?((last.c/bars[bars.length-6].c)-1)*100:0;
+  const trueRanges=bars.slice(-15).map((bar,index,window)=>{
+    const prior=window[index-1];
+    return prior?Math.max(bar.h-bar.l,Math.abs(bar.h-prior.c),Math.abs(bar.l-prior.c)):bar.h-bar.l;
+  });
+  const atr=trueRanges.length>1?trueRanges.slice(1).reduce((sum,value)=>sum+value,0)/(trueRanges.length-1):null;
   let score=0;
   if(bullish)score+=25;
   if(strength!==null && strength>=55 && strength<=75)score+=15;
@@ -148,7 +153,7 @@ function analyze(symbol, rows, timeframe) {
   const weak=(fast!==null && slow!==null && last.c<fast && fast<slow) || (strength!==null && strength<45 && last.c<prev.c);
   if(weak) out.push({type:'EXIT',label:'EXIT WATCH'});
   if(change5>=2 && volRatio>=2) out.push({type:'MOMENTUM_SURGE',label:'MOMENTUM SURGE'});
-  return {symbol,timeframe,price:last.c,change5:Number(change5.toFixed(2)),volumeRatio:Number(volRatio.toFixed(2)),rsi:strength===null?null:Number(strength.toFixed(1)),score,signals:out,barTime:new Date(last.t*timeframe*60000).toISOString()};
+  return {symbol,timeframe,price:last.c,atr:atr===null?null:Number(atr.toFixed(4)),change5:Number(change5.toFixed(2)),volumeRatio:Number(volRatio.toFixed(2)),rsi:strength===null?null:Number(strength.toFixed(1)),score,signals:out,barTime:new Date(last.t*timeframe*60000).toISOString()};
 }
 function storeSignal(item) {
   const now=Date.now(), key=item.symbol+':'+item.timeframe+':'+item.type;
@@ -255,7 +260,11 @@ function getTopMomentum(limit=3) {
       : item.signals.some(signal=>signal.type==='BUY') ? 'CONFIRMED MOMENTUM' : 'BUILDING MOMENTUM';
     const exitRisk=(item.rsi!==null && item.rsi>=72) || item.signals.some(signal=>signal.type==='EXIT') ? 'ELEVATED' : 'NORMAL';
     const signal=item.signals.some(signal=>signal.type==='BUY') ? 'BUY' : 'WATCH';
-    const candidate={...item,setup,signal,exitRisk,ageSeconds:Math.max(0,Math.round(age/1000)),source:'SHORT-TERM TECHNICAL SCAN'};
+    const entry=Number(item.price);
+    const volatility=Number(item.atr);
+    const riskUnit=Math.max(Number.isFinite(volatility)&&volatility>0?volatility*1.5:0,entry*0.003);
+    const rewardUnit=Math.max(Number.isFinite(volatility)&&volatility>0?volatility*2:0,entry*0.004);
+    const candidate={...item,setup,signal,exitRisk,entryPrice:entry,stopLoss:Number((entry-riskUnit).toFixed(2)),takeProfit:Number((entry+rewardUnit).toFixed(2)),riskReward:Number((rewardUnit/riskUnit).toFixed(2)),ageSeconds:Math.max(0,Math.round(age/1000)),source:'SHORT-TERM TECHNICAL SCAN'};
     const previous=latestBySymbol.get(item.symbol);
     if(!previous || candidate.score>previous.score || (candidate.score===previous.score && candidate.timeframe<previous.timeframe)) latestBySymbol.set(item.symbol,candidate);
   }
