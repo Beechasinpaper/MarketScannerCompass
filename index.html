@@ -406,7 +406,24 @@ async function refreshTopMomentum(){
    const risk=x.exitRisk==='ELEVATED'?'Elevated — watch for exhaustion':'Normal — still monitor for reversals';
    const setup=escapeMarket(x.setup||'BUILDING MOMENTUM');
    const age=x.ageSeconds<60?x.ageSeconds+'s ago':Math.floor(x.ageSeconds/60)+'m ago';
-   return '<article class="momentum-card"><div class="momentum-card-top"><span class="momentum-rank">#'+(i+1)+' MOMENTUM</span><span class="top20-state '+(x.signal==='BUY'?'buy':'watch')+'">'+escapeMarket(x.signal||'WATCH')+'</span></div><button type="button" class="top20-stock momentum-symbol" data-symbol="'+escapeMarket(x.symbol)+'" onclick="selectChartStock(this.dataset.symbol)">'+escapeMarket(x.symbol)+'</button><div class="momentum-setup">'+setup+'</div><div class="momentum-price">'+price+'</div><div class="muted">'+(x.timeframe||'—')+' minute scan · updated '+age+'</div><div class="momentum-stats"><div class="momentum-stat"><span>5-bar move</span><strong>'+move+'</strong></div><div class="momentum-stat"><span>Relative volume</span><strong>'+Number(x.volumeRatio).toFixed(2)+'×</strong></div><div class="momentum-stat"><span>RSI</span><strong>'+(x.rsi==null?'—':Number(x.rsi).toFixed(1))+'</strong></div><div class="momentum-stat"><span>Compass score</span><strong>'+x.score+'/100</strong></div><div class="momentum-stat"><span>TAKE PROFIT (TP)</span><strong style="color:var(--green)">'+(x.takeProfit==null?'—':'
+   const tp=x.takeProfit==null?'—':'$'+Number(x.takeProfit).toFixed(2);
+   const sl=x.stopLoss==null?'—':'$'+Number(x.stopLoss).toFixed(2);
+   const rr=x.riskReward==null?'—':Number(x.riskReward).toFixed(2);
+   return `<article class="momentum-card">
+    <div class="momentum-card-top"><span class="momentum-rank">#${i+1} MOMENTUM</span><span class="top20-state ${x.signal==='BUY'?'buy':'watch'}">${escapeMarket(x.signal||'WATCH')}</span></div>
+    <button type="button" class="top20-stock momentum-symbol" data-symbol="${escapeMarket(x.symbol)}" onclick="selectChartStock(this.dataset.symbol)">${escapeMarket(x.symbol)}</button>
+    <div class="momentum-setup">${setup}</div><div class="momentum-price">${price}</div>
+    <div class="muted">${x.timeframe||'—'} minute scan · updated ${age}</div>
+    <div class="momentum-stats">
+     <div class="momentum-stat"><span>5-bar move</span><strong>${move}</strong></div>
+     <div class="momentum-stat"><span>Relative volume</span><strong>${Number(x.volumeRatio).toFixed(2)}×</strong></div>
+     <div class="momentum-stat"><span>RSI</span><strong>${x.rsi==null?'—':Number(x.rsi).toFixed(1)}</strong></div>
+     <div class="momentum-stat"><span>Compass score</span><strong>${x.score}/100</strong></div>
+     <div class="momentum-stat"><span>TAKE PROFIT (TP)</span><strong style="color:var(--green)">${tp}</strong></div>
+     <div class="momentum-stat"><span>STOP LOSS (SL)</span><strong style="color:var(--red)">${sl}</strong></div>
+    </div>
+    <div class="momentum-watch">ATR-based estimate · ${rr}:1 reward/risk. Reversal watch: ${risk}</div>
+   </article>`;
   }).join(''):'<div class="momentum-empty">No qualifying stocks yet. The scanner will show up to three when fresh short-term setups meet the filters.</div>';
  }catch(e){document.getElementById('momentum-status').textContent='Could not load Top 3 Money Movers: '+e.message;}
 }
